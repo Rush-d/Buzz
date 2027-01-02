@@ -82,20 +82,11 @@ function banter(correct) {
   if (kind === 'memory' && bloopers.includes(memory)) bloopers.splice(bloopers.indexOf(memory), 1);
   return line;
 }
+// Sounds load as soon as the browser allows audio. The presenter's recordings are bigger and wait until the
+// studio is up, so they do not slow it down.
 function studioBoot() {
-  if (Studio.ready) return;
-  Studio.ready = true;
-  Cast.preload();
   AudioSys.preload();
-  try {
-    Studio.init();
-  } catch (e) {
-    console.warn('Lite stage', e.message);
-    document.body.classList.add('lite');
-    Studio.confetti = {};
-    Studio.podiums = [];
-    for (const fn of ['syncPodiums', 'setPodiumStatus', 'react', 'spawnPopup', 'setCam', 'loop']) Studio[fn] = () => {};
-  }
+  openStudio().finally(() => Cast.preload());
 }
 function mobileState() {
   const local = G.players.find(p => p.isLocal),

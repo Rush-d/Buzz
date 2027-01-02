@@ -152,6 +152,8 @@ async function room() {
       return /client/i.test(k) ? mine : get.call(this, k);
     };
   });
+  // This host's phone never gets the 3D files. The match must run the same.
+  await context.route(/three\.min|models\/|characters\/(?!looks)|studio\/(?!loader)/, r => r.abort());
   const host = await open(context, 'host');
   await host.click('#btn-open-host');
   await host.clock.runFor(1000);

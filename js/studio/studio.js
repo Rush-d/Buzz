@@ -16,17 +16,14 @@ function removeStar(p) {
   });
   p.light.dispose();
 }
-const Studio = {
-  podiums: [],
+// Takes over from the stand-in methods in loader.js once the 3D is here.
+const liveStudio = {
   actors: [],
-  confetti: {},
   focusPos: V(),
   targetCamPos: V(0, 2.38, 6),
   targetLook: V(0, 2.25, 0),
   curLook: V(),
-  theme: 'normal',
-  camMode: 'host',
-  init() {
+  async init() {
     const canvas = $('studio-canvas');
     this.renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
     const scene = (this.scene = new T.Scene());
@@ -37,27 +34,51 @@ const Studio = {
     r.shadowMap.enabled = true;
     r.shadowMap.type = T.PCFSoftShadowMap;
     initSet(this);
+    await breathe();
     this.host = performer(scene, 4);
     this.host.group.visible = false;
-    // Sculpt the contestants between title frames so a lobby opens without a hitch.
-    const queue = names12.flatMap((n, i) => [() => faceShape(n), () => garment(n), () => garment(outfits[own12[i][0]][0])]);
-    const warm = () => {
-      queue.shift()?.();
-      if (queue.length) setTimeout(warm, 90);
-    };
-    setTimeout(warm, 700);
+  },
+  // Shaders are prepared in the background, where the phone allows it, so the first picture does not freeze the page.
+  async start() {
+    await this.renderer.compileAsync(this.scene, this.camera);
     this.loop();
   },
+  // Get the contestants of a quick game ready between title frames so that it opens without a hitch.
+  async warm(looks) {
+    await fetchParts(looks);
+    const queue = looks.flatMap(look => partsOf(look).flatMap(f => (f === 'base' ? ['hand', 'legs', 'neck'] : [f])));
+    for (const name of new Set(queue)) {
+      await new Promise(r => setTimeout(r, 60));
+      garment(name);
+      if (names12.includes(name)) faceShape(name);
+    }
+  },
+  // Contestants step in together, once everything they wear has arrived.
   syncPodiums(list) {
+    const wish = (this.wish = [...list]),
+      looks = wish.map((pl, i) => styleOf(pl.look, i));
+    if (looks.every(partsReady)) {
+      this.seat(wish, looks);
+      return;
+    }
+    const again = () => this.wish === wish && this.syncPodiums(wish);
+    fetchParts(looks).then(again, () => setTimeout(again, 3000));
+  },
+  async seat(list, looks) {
+    // New figures are built one at a time, so the page stays responsive.
+    for (const [i, look] of looks.entries()) {
+      const hash = JSON.stringify(look);
+      if (this.actors[i]?.hash === hash) continue;
+      await breathe();
+      if (this.wish !== list) return;
+      const old = this.actors[i];
+      this.actors[i] = performer(this.scene, look.face, look, i);
+      this.actors[i].hash = hash;
+      this.actors[i].group.visible = false;
+      removeStar(old);
+    }
     this.actors.forEach(x => (x.group.visible = false));
     this.podiums = list.map((pl, i) => {
-      const look = styleOf(pl.look, i),
-        hash = JSON.stringify(look);
-      if (this.actors[i]?.hash !== hash) {
-        removeStar(this.actors[i]);
-        this.actors[i] = performer(this.scene, look.face, look, i);
-        this.actors[i].hash = hash;
-      }
       const p = this.actors[i];
       p.id = pl.id;
       p.name = pl.name;
@@ -68,6 +89,13 @@ const Studio = {
     });
   },
   preview(look) {
+    this.tryOn = look = { ...look };
+    if (!partsReady(look)) {
+      const again = () => this.tryOn === look && this.preview(look);
+      fetchParts([look]).then(again, () => setTimeout(again, 3000));
+      return;
+    }
+    this.tryOn = null;
     removeStar(this.model);
     this.model = performer(this.scene, look.face, look, 0);
     this.model.desk.visible = false;
@@ -232,6 +260,11 @@ const Studio = {
       h.group.scale.setScalar(STAND);
       moveActor(h, t);
     }
+    // A phone redraws the shadows of a group shot every second picture. Close-ups always get fresh ones.
+    const shade = this.renderer.shadowMap;
+    shade.autoUpdate = !small || single || this.exporting;
+    shade.needsUpdate = this.shotWas !== mode || !(this.skip = !this.skip);
+    this.shotWas = mode;
     paintSet(this, mode, t, { single, tier, aspect, span, far, x, y });
     fuseShow(this, t, mode);
     this.show(!single && !this.exporting && !small && !(this.lean > 0));
@@ -246,12 +279,13 @@ const Studio = {
     fx.floor.visible = false;
     s.scale.y = -1;
     s.position.y = 2 * FLOOR;
+    const fresh = map.autoUpdate;
     map.autoUpdate = false;
     r.render(s, this.camera);
     s.scale.y = 1;
     s.position.y = 0;
     fx.floor.visible = true;
-    map.autoUpdate = true;
+    map.autoUpdate = fresh;
     r.autoClear = false;
     r.clearDepth();
     r.render(s, this.camera);
@@ -268,8 +302,9 @@ const Studio = {
     this.lean = (this.lean || 0) + 1;
     this.ticks = 0;
     this.mean = 20;
-    if (this.lean === 2) this.setFx.key.castShadow = false;
-    if (this.lean === 3) this.dims = '';
+    // First the floor reflection and some sharpness, then more sharpness, and shadows only at the very end.
+    this.dims = '';
+    if (this.lean === 3) this.setFx.key.castShadow = false;
   },
   loop() {
     requestAnimationFrame(() => this.loop());
@@ -286,12 +321,18 @@ const Studio = {
     if (mode === 'q_intro' && now - this.since > 900) mode = this.theme === 'final' ? 'final' : 'question';
     const slot = editing ? $('mirror7') : start ? $('coverCast') : view === 'view-podium' ? $('victoryStage') : $('stage');
     if (!slot) return;
+    // Portraits stand in until the contestants in this shot are ready.
+    const waiting =
+      mode === 'edit' ? !this.model : !['title', 'host'].includes(mode) && !this.podiums.length && G.players.length > 0;
+    document.body.classList.toggle('lite', waiting);
+    if (waiting) return;
     const box = slot.getBoundingClientRect(),
       width = Math.round(box.width),
       height = Math.round(box.height);
     if (width < 1 || height < 1) return;
     const ratio =
-      (this.lean > 2 ? 0.7 : 1) * Math.min(devicePixelRatio || 1, small ? 1.65 : 1.35, Math.sqrt(1000000 / (width * height)));
+      [1, 0.85, 0.7, 0.7][this.lean || 0] *
+      Math.min(devicePixelRatio || 1, small ? 1.65 : 1.35, Math.sqrt(1000000 / (width * height)));
     const canvas = this.renderer.domElement;
     if (canvas.parentElement !== slot) slot.prepend(canvas);
     if (this.dims !== width + 'x' + height) {

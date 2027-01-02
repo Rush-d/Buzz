@@ -80,6 +80,7 @@ function initSet(studio) {
     }),
   });
   const panes = [],
+    paneShape = new T.PlaneGeometry(2.14, 19),
     R = 17,
     H = 19;
   for (let k = -8; k <= 8; k++) {
@@ -97,10 +98,24 @@ function initSet(studio) {
     put(strips, 0xffffff, 0.045, H - 1, 0.05, -1.27, FLOOR + H / 2, 0.45);
     for (let y = 1; y < H; y += 2.9) put(metal, steelTone, 2.14, 0.08, 0.2, 0, FLOOR + y, 0.02);
     const [px, pz] = at(0, -0.05),
-      pane = attach(set, new T.Mesh(new T.PlaneGeometry(2.14, H), glassMat), px, FLOOR + H / 2 - 0.3, pz);
-    pane.rotation.y = -a;
-    panes.push(pane);
+      turn = new T.Matrix4().makeRotationY(-a).setPosition(px, FLOOR + H / 2 - 0.3, pz);
+    panes.push(paneShape.clone().applyMatrix4(turn));
   }
+  // All panes in one draw.
+  const glass = new T.BufferGeometry();
+  for (const [name, size] of [
+    ['position', 3],
+    ['uv', 2],
+  ])
+    glass.setAttribute(
+      name,
+      new T.Float32BufferAttribute(
+        panes.flatMap(g => [...g.attributes[name].array]),
+        size
+      )
+    );
+  glass.setIndex(panes.flatMap((g, k) => [...g.index.array].map(i => i + 4 * k)));
+  set.add(new T.Mesh(glass, glassMat));
   // Lighting rig with plain white heads.
   const rigs = [];
   for (const y of [0, 0.5])

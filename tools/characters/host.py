@@ -1,8 +1,9 @@
 # Builds the presenter in Blender and writes assets/models/host.js. "python host.py -- head" redoes only that part,
 # once a full build is in .cache. Run through build.sh.
 import os;HERE=os.path.dirname(os.path.abspath(__file__));CACHE=HERE+'/.cache';os.makedirs(CACHE,exist_ok=True)
-import sys,json,base64,numpy as np,bpy,time
+import sys,json,numpy as np,bpy,time
 import model as M
+from strip import *
 from sdf import *
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
@@ -81,7 +82,7 @@ old.update(P);pickle.dump(old,open(CACHE+'/host-parts.pkl','wb'));print('tris',s
 from scipy.spatial.transform import Rotation as Ro
 def turn(f,t):
     ax=np.cross(f,t);an=np.arccos(np.clip(f@t,-1,1));return Ro.from_rotvec(ax/np.linalg.norm(ax)*an).as_matrix()
-Q=old;down=np.array([0,-1.,0]);B=[];S=M.step;HAND=1.06
+Q=old;down=np.array([0,-1.,0]);PLANES=[];S=M.step;HAND=1.06
 def emit(name,ks,skin):
     v,n,cc,t,si,sw,o=[],[],[],[],[],[],0
     for k in ks:
@@ -99,17 +100,16 @@ def emit(name,ks,skin):
                     e=np.where(V[:,0]>0,1,-1);A=np.abs(V[:,0]);p=np.c_[A,V[:,1:]];s=(p-M.SH)@M.DIR;arm=S(-.10,.16,s)*S(.085,.01,M.sleeve(V));el=S(M.UP-.12,M.UP+.12,s)
                     z[:,2]=np.where(e>0,2,5);z[:,3]=np.where(e>0,3,6);w[:,0]*=1-arm;w[:,1]*=1-arm;w[:,2]=arm*(1-el);w[:,3]=arm*el
         v.append(V);n.append(N);t.append(T+o);o+=len(V);cc.append(np.c_[np.sqrt(np.clip(q['c'],0,1)),np.full(len(V),q['r'])]);si.append(z);sw.append(w)
-    v,n,t,cc=np.vstack(v),np.vstack(n),np.vstack(t),np.vstack(cc);lo,hi=v.min(0),v.max(0);off={}
-    def add(tag,a): off[tag]=[sum(map(len,B)),a.size];B.append(a.tobytes()+b'\0'*(-a.nbytes%4))
-    add('p',np.round((v-lo)/(hi-lo)*65535).astype('<u2'));add('n',np.round(n*127).astype('i1'));add('c',np.round(cc*255).astype('u1'));add('i',t.astype('<u2'))
+    v,n,t,cc=np.vstack(v),np.vstack(n),np.vstack(t),np.vstack(cc);lo,hi=v.min(0),v.max(0);joints=[]
     if skin:
-        w=np.vstack(sw);w=np.round(w/w.sum(1,keepdims=True)*255).astype(int);w[:,0]+=255-w.sum(1);add('j',np.vstack(si).astype('u1'));add('w',w.astype('u1'))
-    return dict(lo=lo.round(5).tolist(),hi=hi.round(5).tolist(),**off)
+        w=np.vstack(sw);w=np.round(w/w.sum(1,keepdims=True)*255).astype(int);w[:,0]+=255-w.sum(1);joints=[np.vstack(si),w]
+    e,planes=host_part(np.round((v-lo)/(hi-lo)*65535).astype(int),np.round(n*127).astype(int),np.round(cc*255).astype(int),t,*joints);PLANES.extend(planes)
+    return dict(lo=lo.round(5).tolist(),hi=hi.round(5).tolist(),**e)
 meta=dict(body=emit('body',['jacket','shirt','neck','tie','cuffs','trousers','shoes','soles','buttons','star','open','grip'],True),trim=emit('trim',['ears','side','top','glasses'],False),head=emit('head',['head'],False),mic=emit('mic',['mic','handle'],False))
 zz=np.linspace(.2,1.3,2200)
 def front(x,y): d=M.head(np.stack([np.full(2200,x),np.full(2200,y),zz],-1));return float(zz[np.where(d<0)[0][-1]])
 meta.update(shoulder=M.SH.tolist(),elbow=M.EL.tolist(),wrist=M.WR.tolist(),up=M.UP,low=M.LO,eye=round(front(.285,.035),4),brow=round(front(.285,.375),4))
-raw=b''.join(B);OUT=HERE+'/../../assets/models/host.js';import zlib
-src=open(OUT).read();old_meta=json.loads(src[src.index('{'):src.rindex('}')+1])['meta'];c=zlib.compressobj(9,8,-15)
-pack=dict(meta={**old_meta,**meta,'nose':[.128,.865,.6]},data=base64.b64encode(c.compress(raw)+c.flush()).decode(),size=len(raw))
-open(OUT,'w').write(src[:src.index('{')]+json.dumps(pack,separators=(',',':'))+';\n');print('host.js',len(raw)//1024,'KB raw',{k:len(Q[k]['t']) for k in Q})
+data,size=squeeze(PLANES);OUT=HERE+'/../../assets/models/host.js'
+src=open(OUT).read();old_meta=json.loads(src[src.index('{'):src.rindex('}')+1])['meta']
+pack=dict(meta={**old_meta,**meta,'nose':[.128,.865,.6]},data=data,size=size)
+open(OUT,'w').write(src[:src.index('{')]+json.dumps(pack,separators=(',',':'))+';\n');print('host.js',len(data)//1024,'KB',{k:len(Q[k]['t']) for k in Q})
