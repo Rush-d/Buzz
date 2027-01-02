@@ -9,7 +9,7 @@ process.chdir(path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const TYPES = { webp: 'image/webp', mp3: 'audio/mpeg', woff2: 'font/woff2' };
 const data = f => `data:${TYPES[f.split('.').pop()]};base64,${fs.readFileSync(f).toString('base64')}`;
 const inline = {};
-for (const dir of ['portraits', 'voice'])
+for (const dir of ['portraits', 'voice', 'sounds'])
   for (const f of fs.readdirSync(`assets/${dir}`)) inline[`assets/${dir}/${f}`] = data(`assets/${dir}/${f}`);
 
 const html = fs

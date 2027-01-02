@@ -8,6 +8,7 @@ Multiplayer quiz show in the browser. Plain files, no build step: `index.html` l
 | Survey and phrase rounds | `questions/surveys.js`, `questions/phrases.js` |
 | Round order, number of questions, time limits | `js/config.js` |
 | What the presenter writes and says | `js/narrator.js`, `js/ui/banter.js`; recordings: `js/voice-lines.js` + `assets/voice/` |
+| Buzzers, music, audience | `js/audio.js` plays them, `tools/sounds/build.py` makes `assets/sounds/` |
 | Scoring and how a round plays | `js/game/match.js`, `js/game/bonus-rounds.js` |
 | Rooms and phones connecting | `js/game/network.js` |
 | Studio, lights, cameras | `js/studio/` |
