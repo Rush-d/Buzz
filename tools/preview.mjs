@@ -11,7 +11,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [out = 'preview.png', list = '[{"i":9},{"i":0},{"i":1},{"i":2},{"i":3},{"i":4},{"i":5}]'] = process.argv.slice(2);
 const page_ = path.join(path.dirname(fileURLToPath(import.meta.url)), '../index.html');
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
 const page = await browser.newPage();
 page.on('pageerror', e => console.error(e.message));
 await page.goto(pathToFileURL(page_).href + '?room=PREVIEW');
