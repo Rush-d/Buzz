@@ -1,0 +1,271 @@
+#arcade[hidden],
+#arcade [hidden] {
+  display: none !important;
+}
+#arcade {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  overflow: auto;
+  background: radial-gradient(ellipse at 50% 30%, #3b2778, #151238 62%, #09091c);
+  font-family: 'Noto Sans', sans-serif;
+  color: white;
+  text-align: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px 12px;
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+}
+#arcade main {
+  width: min(100%, 640px);
+  margin: auto;
+}
+#arcade header,
+#arcade footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: clamp(14px, 4vw, 20px);
+  font-weight: 900;
+  color: #ffd567;
+}
+#arcade header button {
+  border: 1px solid #fff5;
+  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  background: #ffffff14;
+}
+#arcade .arcTime {
+  margin: 12px 0 18px;
+  height: 5px;
+  background: #ffffff20;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#arcade .arcTime i {
+  display: block;
+  height: 100%;
+  background: #57eddb;
+  transition: width 0.15s;
+}
+#arcade h2 {
+  font-size: clamp(22px, 6vw, 35px);
+  line-height: 1.13;
+  font-weight: 1000;
+}
+#arcade p {
+  font-size: clamp(13px, 3.8vw, 17px);
+  margin: 10px auto 16px;
+  max-width: 34em;
+  line-height: 1.4;
+  color: #e3ddff;
+}
+#arcade footer {
+  white-space: pre;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 12px;
+}
+.arcBoard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#arcade .arcBoard button {
+  position: relative;
+  background: linear-gradient(155deg, #513c92, #272356);
+  border: 1px solid #bca3ff77;
+  border-radius: 20px;
+  box-shadow: 0 4px #100f29;
+  opacity: 1;
+  color: white;
+  padding: 5px;
+  line-height: 1.15;
+  touch-action: manipulation;
+}
+#arcade .arcBoard button:not(:disabled):active {
+  transform: translateY(3px);
+}
+#arcade .arcBoard button.aimed {
+  border: 2px solid #ffc844;
+}
+.arcCard i {
+  display: block;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: contain;
+  height: clamp(48px, 12dvh, 130px);
+}
+.arcCard strong,
+.arcCard small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(12px, 3.5vw, 17px);
+  font-weight: 900;
+}
+.arcCard small {
+  color: #7ef0e1;
+  font-size: 13px;
+  margin: 3px 0;
+}
+#arcade .arcBoard .arcPie {
+  position: absolute;
+  z-index: 2;
+  top: 24%;
+  left: calc(50% - 25px);
+  width: 50px;
+  height: 32px;
+  background:
+    radial-gradient(circle at 50% 10%, #ee2548 12%, transparent 14%), linear-gradient(#fffdf1 55%, #ffd383 56%, #ac531f);
+  border-radius: 50% 50% 25% 25%;
+  box-shadow: 0 4px 10px #15063080;
+}
+.arcCard.creamed:after,
+.arcCard.shielded:after {
+  content: '';
+  position: absolute;
+  top: 20%;
+  left: calc(50% - 19px);
+  width: 38px;
+  height: 30px;
+  background: ivory;
+  border-radius: 48%;
+  box-shadow:
+    14px 5px 0 -4px ivory,
+    -14px -5px 0 -5px ivory,
+    -4px 12px 0 -6px ivory,
+    23px -17px 0 -12px ivory,
+    -29px 11px 0 -11px ivory,
+    3px -15px 0 -8px ivory;
+}
+.arcCard.shielded:after {
+  content: '🛡️';
+  background: none;
+  box-shadow: none;
+  font-size: 38px;
+}
+@media (min-width: 550px) {
+  .arcBoard {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-height: 520px) {
+  #arcade {
+    padding: 4px 10px;
+  }
+  #arcade .arcTime,
+  #arcade p,
+  #arcade footer {
+    margin: 4px auto;
+  }
+  .arcCard i {
+    height: 40px;
+  }
+  #arcade footer {
+    min-height: 24px;
+  }
+  .arcBoard {
+    gap: 6px;
+  }
+}
+#arcade .arcBoard button.arcCard:not(:disabled) {
+  background: linear-gradient(155deg, #513c92, #282652);
+  border-color: #a293e1;
+}
+#arcade .arcBoard button.arcCard.aimed {
+  border: 2px solid #ffc844;
+}
+#arcade .arcBoard button.arcCard:disabled:not(.aimed) {
+  background: linear-gradient(155deg, #352f68, #25224f);
+}
+#arcade .arcBoard .arcCard small:empty {
+  display: none;
+}
+#rounds {
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+#rounds button {
+  min-height: 44px;
+  line-height: 1.2;
+}
+#rounds section {
+  margin: 12px 0;
+  gap: 8px;
+}
+#rounds section button {
+  border-radius: 14px;
+  padding: 8px;
+}
+#rounds section button[data-mode='full6'] {
+  grid-column: span 2;
+}
+#rounds section button[data-mode='final'] {
+  grid-column: span 2;
+}
+#arcade .arcTime i {
+  transition: width 0.1s linear;
+}
+@media (max-height: 700px) {
+  #arcade .arcCard i {
+    height: clamp(38px, 9dvh, 62px);
+  }
+  #arcade .arcTime,
+  #arcade p,
+  #arcade footer {
+    margin: 6px auto;
+  }
+  #arcade footer {
+    min-height: 26px;
+  }
+}
+#reconnect-overlay,
+#pause-overlay {
+  z-index: 90;
+}
+#arcade footer {
+  white-space: normal;
+  line-height: 1.35;
+  font-size: 15px;
+}
+#arcade .pollGrid {
+  grid-template-columns: 1fr;
+}
+#arcade .pollGrid button {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: linear-gradient(90deg, #6558ba var(--share), #25204a var(--share));
+}
+#arcade .pollGrid b {
+  color: #ffdc76;
+  white-space: nowrap;
+  font-size: 14px;
+}
+#arcade .pollGrid button.aimed {
+  border: 2px solid #ffc844;
+}
+#arcade h2 {
+  overflow-wrap: anywhere;
+}
+@media (max-height: 700px) {
+  #arcade .arcCard i {
+    height: 7dvh;
+  }
+  #arcade p {
+    font-size: 13px;
+  }
+  #arcade header button {
+    height: 36px;
+  }
+  #arcade .arcCard {
+    min-height: 75px;
+  }
+}
