@@ -172,10 +172,11 @@ async function room() {
   await play([host, guest], `Room ${code} with two phones`);
   if ((await guest.evaluate(() => document.body.dataset.view)) === 'view-join') errors.push('guest never left the join screen');
 }
-// The host's phone disappears in the middle of a turn. Another phone must carry on with the same turn.
-async function takeover(mode) {
+// The host's phone disappears in the middle of a turn, or hands the role over with the "→ Host" button.
+// Another phone must carry on with the same turn.
+async function takeover(mode, button = false) {
   const context = await phones(),
-    label = `takeover in ${mode}`;
+    label = `${button ? 'handover' : 'takeover'} in ${mode}`;
   const host = await open(context, label);
   await host.click('#btn-open-host');
   await host.evaluate(m => (G.showMode = m), mode);
@@ -198,14 +199,19 @@ async function takeover(mode) {
   if (mode === 'phrase') await host.evaluate(() => handlePhraseLetter(G.players[1].id, G.phraseSet.phrase[0]));
   const before = await host.evaluate(look);
   for (const p of guests) await p.clock.runFor(200);
-  await host.close();
-  const [boss, other] = guests;
+  const [boss, other] = button ? guests.reverse() : guests;
+  if (button) {
+    const id = await boss.evaluate(() => G.myId);
+    await host.evaluate(id => document.querySelector(`.dir-handoff-btn[data-pid="${id}"]`).click(), id);
+    guests.push(host);
+  } else await host.close();
   for (let i = 0; i < 60 && (await boss.evaluate(() => G.role)) !== 'host'; i++)
     for (const p of guests) await p.clock.runFor(500);
   await boss.clock.runFor(900);
   const after = await boss.evaluate(look);
+  for (let i = 0; i < 4; i++) for (const p of guests) await p.clock.runFor(300);
   const online = await boss.evaluate(() => G.players.map(p => p.connected).join());
-  if (online !== 'false,true,true') errors.push(`${label}: wrong phones online (${online})`);
+  if (online !== `${button},true,true`) errors.push(`${label}: wrong phones online (${online})`);
   // A bet is asked again with a new question, because the phones never knew the old one.
   const wanted = { phrase: ['phase', 'turn', 'mask'], wager: ['phase', 'turn'] }[mode] ?? ['turn', 'question'];
   if (!after.turn || wanted.some(k => before[k] !== after[k]))
@@ -213,10 +219,18 @@ async function takeover(mode) {
   for (let i = 0; i < 12; i++) for (const p of guests) await p.clock.runFor(500);
   if (await other.evaluate(() => !document.getElementById('reconnect-overlay').classList.contains('hidden')))
     errors.push(`${label}: the other phone is still reconnecting`);
-  await play(guests, `Takeover in ${mode}`);
+  const roles = await Promise.all(guests.map(p => p.evaluate(() => G.role + ' ' + document.body.dataset.view)));
+  if (button && roles.join() !== 'host view-game-hud,player view-controller,player view-controller')
+    errors.push(`${label}: wrong roles (${roles.join()})`);
+  await play(guests, label[0].toUpperCase() + label.slice(1));
 }
 try {
-  await Promise.all([solo(), room(), ...['speed', 'wager', 'phrase', 'bomb'].map(takeover)]);
+  await Promise.all([
+    solo(),
+    room(),
+    ...['speed', 'wager', 'phrase', 'bomb'].map(m => takeover(m)),
+    ...['speed', 'bomb'].map(m => takeover(m, true)),
+  ]);
 } finally {
   await browser.close();
   server.close();

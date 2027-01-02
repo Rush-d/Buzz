@@ -49,13 +49,43 @@ function startHostHeartbeat() {
     if (G.role === 'host') bcast({ type: 'PING', ts: Date.now(), hostEpoch: G.hostEpoch, timer: G.timer, maxTime: G.maxTime });
   }, 2000);
 }
+// The chosen phone takes over as if this one had dropped out. This one then joins again as a player.
 function transferHostTo(targetId) {
   const target = G.players.find(p => p.id === targetId && !p.isBot);
-  if (!target) return toast('Επίλεξε συνδεδεμένο παίκτη');
-  const snap = buildSnapshot();
-  snap.hostEpoch = G.hostEpoch + 1;
+  if (!target || !G.conns.get(targetId)?.open) return toast('Επίλεξε συνδεδεμένο παίκτη');
+  const snap = buildSnapshot(),
+    playing = G.players.some(p => p.isLocal);
   for (const [id, c] of G.conns) if (c.open) c.send({ type: 'HOST_HANDOFF', targetId, snapshot: privateView(snap, id) });
   toast(`🔄 Μεταφορά Host στον/στην ${target.name}...`);
+  G.role = 'player';
+  clearInterval(G.hbIntv);
+  clearScheduledTimers();
+  generation++;
+  AudioSys.silence();
+  showArcade({});
+  $('intro').classList.add('hidden');
+  $('director-drawer').classList.add('closed');
+  G.wakeLock?.release();
+  G.wakeLock = null;
+  G.conns.clear();
+  followNewHost(snap, playing);
+}
+// Waits for the message to reach every phone and for the new host to open its room.
+function followNewHost(snap, playing = true) {
+  const code = G.roomCode,
+    epoch = (snap.hostEpoch || 0) + 1;
+  G.hostConn = null;
+  G.hostEpoch = epoch;
+  G.seq = -1;
+  G.lastHbAt = Date.now();
+  saveLocalSnapshot(snap);
+  setTimeout(() => {
+    if (G.role !== 'player' || G.roomCode !== code || G.hostEpoch !== epoch) return;
+    if (!playing) return showView('view-start');
+    G.lastHbAt = Date.now();
+    connectGuest(code, epoch);
+    startGuestWatchdog();
+  }, 900);
 }
 function roomInviteUrl() {
   if (!/^https?:$/.test(location.protocol)) return G.roomCode;
@@ -89,7 +119,7 @@ function renderInviteQR() {
   else box.textContent = 'QR';
 }
 function onHostMsg(conn, d) {
-  if (!d || !d.type) return;
+  if (!d || !d.type || G.role !== 'host') return;
   if (!['JOIN_REQ', 'REJOIN'].includes(d.type) && (G.conns.get(d.clientId) !== conn || G.paused)) return;
   if (d.type === 'JOIN_REQ' || d.type === 'REJOIN') {
     if (!/^[a-zA-Z0-9_-]{1,60}$/.test(d.clientId)) return;
@@ -286,11 +316,8 @@ function onGuestMsg(d) {
   if (d.type === 'HOST_HANDOFF') {
     if (d.targetId === G.myId) promoteSelfToHost(d.snapshot);
     else {
-      G.hostEpoch = d.snapshot.hostEpoch;
-      G.seq = -1;
-      saveLocalSnapshot(d.snapshot);
       toast('🔄 Αλλαγή Host... επανασύνδεση');
-      setTimeout(() => connectGuest(G.roomCode, G.hostEpoch), 900);
+      followNewHost(d.snapshot);
     }
     return;
   }
