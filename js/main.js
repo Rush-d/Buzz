@@ -90,8 +90,7 @@ document.getElementById('btn-share-link').addEventListener('click', async () => 
 });
 document.querySelectorAll('.dir-cam-btn').forEach(b => b.addEventListener('click', () => Studio.setCam(b.dataset.cam)));
 document.getElementById('dir-repeat-audio').addEventListener('click', () => {
-  if (G.curQ)
-    AudioSys.speak(G.curQ.q + (G.surveySet && getActiveRounds()[G.roundIdx]?.mode === 'survey' ? '' : ' ' + G.curQ.a.join('. ')));
+  if (G.curQ && G.phase !== 'WAGER') AudioSys.speak(G.curQ.q + ' ' + G.curQ.a.join('. '));
 });
 document.getElementById('dir-pause-btn').addEventListener('click', togglePause);
 document.getElementById('dir-add-time').addEventListener('click', () => {
@@ -133,12 +132,11 @@ document.querySelectorAll('.show-mode-btn').forEach(btn =>
 );
 document.querySelectorAll('.wager-btn').forEach(btn =>
   btn.addEventListener('click', () => {
-    if (G.paused || G.phase !== 'WAGER') return;
-    G.localWager = Number(btn.dataset.wager);
-    G.players.forEach(p => G.wagers.set(p.id, G.localWager));
-    document.getElementById('wager-bar').classList.add('hidden');
-    document.getElementById('hud-left-col').classList.remove('hidden');
-    beginActiveQuestion(getActiveRounds()[G.roundIdx], getActiveRounds());
+    AudioSys.unlock();
+    const amount = Number(btn.dataset.wager);
+    navigator.vibrate?.(22);
+    if (G.role === 'host') onWager(G.players.find(p => p.isLocal)?.id, amount);
+    else if (G.hostConn?.open) G.hostConn.send({ type: 'WAGER', clientId: G.myId, amount });
   })
 );
 document.querySelectorAll('#hud-left-col .ans-btn').forEach(btn =>
@@ -147,7 +145,7 @@ document.querySelectorAll('#hud-left-col .ans-btn').forEach(btn =>
     const idx = Number(btn.dataset.idx);
     const local = G.players.find(p => p.isLocal);
     if (!local || btn.disabled || G.paused || G.readLocked || G.phase !== 'ANSWER_OPEN') return;
-    if (!['survey', 'bomb'].includes(getActiveRounds()[G.roundIdx].mode)) highlightLocalSelection(idx);
+    if (getActiveRounds()[G.roundIdx].mode !== 'bomb') highlightLocalSelection(idx);
     navigator.vibrate?.(22);
     onAnswer(local.id, idx);
   })

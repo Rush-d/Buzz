@@ -46,7 +46,6 @@ const G = {
   fastestId: null,
   bombHolderId: null,
   localPickIdx: null,
-  localWager: 250,
   answers: new Map(),
   wrongIds: new Set(),
   lastHbAt: 0,
@@ -58,10 +57,10 @@ const G = {
   botTimeouts: [],
   wagers: new Map(),
 
-  surveySet: null,
-  surveyFound: [],
   phraseSet: null,
   phraseGuessed: new Set(),
+  // Players who must wait a moment after a mistake (bomb, hidden phrase).
+  waiting: new Set(),
 };
 
 function clearScheduledTimers() {
@@ -99,16 +98,23 @@ function buildSnapshot() {
     showMode: G.showMode,
     hostId: G.myId,
     retry: !!G.retry,
-    stake: G.localWager,
+    wagerCat: G.phase === 'WAGER' ? G.curQ?.cat : undefined,
     roundIdx: G.roundIdx,
     qInRound: G.qInRound,
     totalQShown: G.totalQShown,
-    surveyFound: r.mode === 'survey' ? G.surveyFound : [],
     hostLine: G.phase === 'REVEAL' ? $('hud-banner').textContent : '',
     round: { id: r.mode, short: r.short, name: r.name, theme: r.theme },
     question:
       G.curQ && !['WAGER', 'INTERMISSION', 'PODIUM', 'LOBBY'].includes(G.phase)
-        ? { cat: G.curQ.cat, q: G.curQ.q, a: G.curQ.a, c: G.curQ.c }
+        ? {
+            cat: G.curQ.cat,
+            q: G.curQ.q,
+            a: G.curQ.a,
+            c: G.curQ.c,
+            rank: G.curQ.rank,
+            shares: G.curQ.shares,
+            source: G.curQ.source,
+          }
         : null,
     arcade: arcadeSnapshot(),
     phrase:
@@ -137,6 +143,8 @@ function buildSnapshot() {
       connected: p.connected !== false,
       pick: G.answers.get(p.id)?.idx,
       answered: G.answers.has(p.id),
+      stake: r.mode === 'wager' ? G.wagers.get(p.id) : undefined,
+      waiting: G.waiting.has(p.id),
       wrong: G.wrongIds.has(p.id),
     })),
   };

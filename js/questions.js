@@ -57,23 +57,54 @@ function updatePoolCounter() {
 }
 
 document.getElementById('pool8').onchange = updatePoolCounter;
-function pickQ() {
+// Picks an entry of questions/surveys.js or phrases.js that this device has not seen, until all have been used.
+function pickSet(key, list, text) {
+  let seen = [];
+  try {
+    seen = JSON.parse(localStorage.getItem('buzz_seen_' + key) || '[]');
+  } catch (e) {}
+  const id = x => questionId({ q: text(x) });
+  let fresh = list.filter(x => !seen.includes(id(x)));
+  if (!fresh.length) {
+    fresh = list.filter(x => id(x) !== seen.at(-1));
+    seen = [];
+  }
+  const pick = fresh[Math.floor(Math.random() * fresh.length)];
+  try {
+    localStorage.setItem('buzz_seen_' + key, JSON.stringify([...seen, id(pick)]));
+  } catch (e) {}
+  return pick;
+}
+function shuffled(n) {
+  const order = [...Array(n).keys()];
+  for (let k = n - 1; k > 0; k--) {
+    const j = Math.floor(Math.random() * (k + 1));
+    [order[k], order[j]] = [order[j], order[k]];
+  }
+  return order;
+}
+// The entry lists the most popular answer first. rank[i] is the place of the answer on button i.
+function pickSurvey() {
+  const s = pickSet('surveys', SURVEY_SETS, x => x.q),
+    rank = shuffled(s.answers.length);
+  const shares = s.shares && rank.map(k => String(s.shares[k]).replace('.', ',') + (s.unit || '%'));
+  return { cat: s.cat, q: s.q, a: rank.map(k => s.answers[k]), c: rank.indexOf(0), rank, shares, source: s.source };
+}
+function pickQ(levels) {
   const pool = activePool();
   let remaining = pool.filter(i => !G.usedQ.has(i));
   if (!remaining.length) {
     pool.forEach(i => G.usedQ.delete(i));
     remaining = pool;
   }
+  const fitting = levels ? remaining.filter(i => levels.includes(QUESTIONS[i].level)) : [];
+  if (fitting.length) remaining = fitting;
   const diff = remaining.filter(i => QUESTIONS[i].cat !== G.curQ?.cat);
   if (diff.length) remaining = diff;
   const idx = remaining[Math.floor(Math.random() * remaining.length)];
   G.usedQ.add(idx);
   saveSeen();
   const src = QUESTIONS[idx],
-    order = [0, 1, 2, 3];
-  for (let k = 3; k > 0; k--) {
-    const j = Math.floor(Math.random() * (k + 1));
-    [order[k], order[j]] = [order[j], order[k]];
-  }
+    order = shuffled(4);
   return { ...src, a: order.map(j => src.a[j]), c: order.indexOf(src.c) };
 }

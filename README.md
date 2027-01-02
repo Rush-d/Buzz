@@ -5,7 +5,7 @@ Multiplayer quiz show in the browser. Plain files, no build step: `index.html` l
 | To change | Edit |
 | --- | --- |
 | Questions | `questions/adults.js` (ages 35–55, mostly Greece), `questions/classic.js`, `questions/pop.js`. One question per line, with `level` 1 to 3; level 3 also goes to the "hard" pool |
-| Survey and phrase rounds | `questions/surveys.js`, `questions/phrases.js` |
+| Survey and phrase rounds | `questions/surveys.js` (real published figures with their source, never invented), `questions/phrases.js` |
 | Round order, number of questions, time limits | `js/config.js` |
 | What the presenter writes and says | `js/narrator.js`, `js/ui/banter.js`; recordings: `js/voice-lines.js` + `assets/voice/` |
 | Scoring and how a round plays | `js/game/match.js`, `js/game/bonus-rounds.js` |

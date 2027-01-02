@@ -141,7 +141,6 @@ function onHostMsg(conn, d) {
       G.phase !== 'ANSWER_OPEN' ||
       G.readLocked ||
       G.answers.has(d.clientId) ||
-      (getActiveRounds()[G.roundIdx]?.mode === 'survey' && G.surveyFound[d.choiceIdx]) ||
       (G.bombHolderId && G.bombHolderId !== d.clientId) ||
       (G.fastestId && G.fastestId !== d.clientId)
     ) {
@@ -149,7 +148,7 @@ function onHostMsg(conn, d) {
       return;
     }
     onAnswer(d.clientId, d.choiceIdx);
-  } else if (d.type === 'WAGER') G.wagers.set(d.clientId, Math.max(50, Math.min(500, Number(d.amount) || 250)));
+  } else if (d.type === 'WAGER') onWager(d.clientId, d.amount);
   else if (d.type === 'TARGET_PLAYER' && G.bombHolderId === d.clientId) {
     G.bombHolderId = d.targetId;
     Studio.bombHolderId = d.targetId;
@@ -247,6 +246,7 @@ function promoteSelfToHost(snap) {
   G.qInRound = snap.qInRound || 0;
   G.totalQShown = snap.totalQShown || 0;
   G.curQ = snap.question || null;
+  snap.seats?.forEach(s => s.stake && G.wagers.set(s.id, s.stake));
   G.usedQ = new Set(snap.usedQ || []);
   G.timer = snap.timer || 12;
   G.maxTime = snap.maxTime || 15;
@@ -359,14 +359,21 @@ function onGuestMsg(d) {
       buildLetterGrid(snap.phrase.guessed || []);
     }
 
-    const qBox = document.getElementById('ctrl-versus-qbox');
-    qBox.classList.toggle('hidden', !snap.question || ['LOBBY', 'INTERMISSION', 'PODIUM'].includes(snap.phase));
+    const qBox = document.getElementById('ctrl-versus-qbox'),
+      betting = snap.phase === 'WAGER';
+    $('ctrl-wager-wrap').classList.toggle('hidden', !betting);
+    document.querySelectorAll('#ctrl-wager-wrap button').forEach(b => {
+      b.disabled = snap.paused || !me || !!me.stake;
+      b.classList.toggle('ans-selected', Number(b.dataset.wager) === me?.stake);
+    });
+    if (betting) $('ctrl-q-text').textContent = 'Κατηγορία: ' + snap.wagerCat + '. Πόσα ποντάρεις;';
+    qBox.classList.toggle('hidden', (!snap.question && !betting) || ['LOBBY', 'INTERMISSION', 'PODIUM'].includes(snap.phase));
     if (snap.question) {
       document.getElementById('ctrl-q-text').textContent = snap.question.q;
       const pct = snap.maxTime > 0 ? Math.max(0, Math.min(100, (snap.timer / snap.maxTime) * 100)) : 0;
       const bar = document.getElementById('ctrl-q-bar');
       if (bar) bar.style.width = `${pct}%`;
-      document.querySelectorAll('.ctrl-ans-lbl').forEach((el, i) => (el.textContent = snap.question.a[i]));
+      document.querySelectorAll('.ctrl-ans-lbl').forEach((el, i) => (el.textContent = answerLabel(snap, i)));
     }
     const st = document.getElementById('ctrl-status');
     st.textContent = `${snap.round.short} • ${snap.mode.toUpperCase()}`;
@@ -379,6 +386,7 @@ function onGuestMsg(d) {
       canAns =
         !snap.paused &&
         !me?.answered &&
+        !me?.waiting &&
         snap.phase === 'ANSWER_OPEN' &&
         !isReading &&
         (isBomb ? snap.bombHolderId === G.myId : isFast ? snap.fastestId === G.myId : snap.phase === 'ANSWER_OPEN');
@@ -403,13 +411,12 @@ function onGuestMsg(d) {
     if (isPhrase)
       document
         .querySelectorAll('#ctrl-letter-grid button')
-        .forEach(b => (b.disabled = snap.paused || snap.phrase.guessed.includes(b.textContent)));
+        .forEach(b => (b.disabled = snap.paused || me?.waiting || snap.phrase.guessed.includes(b.textContent)));
     $('ctrl5').classList.toggle('hidden', snap.round.id !== 'survey');
     document.querySelectorAll('.ctrl-ans').forEach((b, i) => {
       b.classList.remove('ans-correct', 'ans-wrong');
-      b.classList.toggle('claimed', !!snap.surveyFound?.[i]);
-      if (i >= snap.question?.a.length || snap.surveyFound?.[i]) b.disabled = true;
-      if (snap.phase === 'REVEAL' && snap.question && !['survey', 'bomb'].includes(snap.round.id))
+      if (i >= snap.question?.a.length) b.disabled = true;
+      if (snap.phase === 'REVEAL' && snap.question && snap.round.id !== 'bomb')
         b.classList.add(i === snap.question.c ? 'ans-correct' : 'ans-wrong');
     });
     showBeat(snap, true);

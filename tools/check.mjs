@@ -76,7 +76,16 @@ for (const file of walk('questions')) {
   }
 }
 const sets = vm.runInContext('({SURVEY_SETS, PHRASE_SETS})', box);
-for (const s of sets.SURVEY_SETS) if (s.answers.length !== 5) bad(`surveys.js "${s.q}": needs five answers`);
+for (const s of sets.SURVEY_SETS) {
+  const at = `surveys.js "${s.q}"`;
+  if (s.answers.length !== 5 || new Set(s.answers).size !== 5) bad(`${at}: needs five different answers`);
+  if (!s.source || !/^https:/.test(s.url)) bad(`${at}: needs the source and url of the published figures`);
+  if (s.shares && (s.shares.length !== 5 || s.shares.some((n, i) => i && n >= s.shares[i - 1])))
+    bad(`${at}: needs five shares, highest first, without ties`);
+  if (seen.has(tidy(s.q))) bad(`${at}: same question twice`);
+  seen.set(tidy(s.q), at);
+}
+console.log(`surveys: ${sets.SURVEY_SETS.length}, phrases: ${sets.PHRASE_SETS.length}`);
 for (const s of sets.PHRASE_SETS)
   if (!/^[Α-Ω ]+$/.test(s.phrase)) bad(`phrases.js "${s.phrase}": use capital Greek letters without accents`);
 
