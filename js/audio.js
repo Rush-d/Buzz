@@ -47,7 +47,7 @@ const Cast = {
     if (!old) return;
     clearTimeout(old.timer);
     old.src?.stop();
-    Studio.hostTalking = false;
+    AudioSys.hostTalks(false);
     if (advance) old.done?.();
   },
   play(i, done) {
@@ -68,9 +68,12 @@ const Cast = {
         const src = (c.src = ctx.createBufferSource());
         src.buffer = buffer;
         src.connect(ctx.destination);
-        src.onended = finish;
+        src.onended = () => {
+          if (this.current === c && jokes.has(i)) AudioSys.laugh(bigJokes.has(i));
+          finish();
+        };
         src.start();
-        Studio.hostTalking = true;
+        AudioSys.hostTalks(true);
       })
       .catch(() => {
         if (this.current === c) {
@@ -80,7 +83,13 @@ const Cast = {
       });
   },
   pick(p, correct, prior) {
-    if (!p || !AudioSys.enabled || G.role === 'player') return -1;
+    if (!AudioSys.enabled || G.role === 'player') return -1;
+    if (!p) {
+      // Nobody answered: the "time is up" line, once per match.
+      if (this.used.has(21)) return -1;
+      this.used.add(21);
+      return 21;
+    }
     const idx = G.answers.get(p.id)?.idx,
       ok = idx === correct;
     const leads = ok && G.players.every(x => x === p || x.score < p.score) && prior !== p;
@@ -102,6 +111,13 @@ const Cast = {
     return i;
   },
 };
+// Dry lines that get a laugh from the audience, and the ones that get a bigger one.
+const jokes = new Set([1, 2, 5, 18, 21, 23, 24, 25, 26, 27, 28, 29, 31, 32, 33, 37]);
+const bigJokes = new Set([2, 28, 33, 37]);
+const SOUND_FILES = [
+  ...['opening', 'round', 'win', 'buzz', 'lock', 'correct', 'wrong', 'tick', 'hurry', 'boom', 'splat'],
+  ...['applause', 'laugh', 'chuckle', 'gasp'],
+];
 const reactionClips = { right: [22, 23, 24, 25, 30, 31], wrong: [26, 27, 28, 29, 32, 33] };
 const AudioSys = {
   enabled: true,
@@ -112,8 +128,13 @@ const AudioSys = {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) this.ctx = new AC();
     }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    // A guest phone needs only its own two sounds. The presenting device loads the rest in preload().
+    if (this.ctx) for (const name of ['lock', 'buzz']) this.loadClip(name).catch(() => {});
     this.findVoice();
+  },
+  preload() {
+    if (this.ctx) for (const name of SOUND_FILES) this.loadClip(name).catch(() => {});
   },
   findVoice() {
     if (!('speechSynthesis' in window)) return;
@@ -139,7 +160,7 @@ const AudioSys = {
       if (finished || generation !== run || seq !== this.seq) return;
       finished = true;
       clearTimeout(watch);
-      Studio.hostTalking = false;
+      AudioSys.hostTalks(false);
       if (onEnd) onEnd();
     };
     const watch = setTimeout(done, Math.min(23000, 2200 + text.length * 102));
@@ -162,7 +183,7 @@ const AudioSys = {
       u.pitch = this.maleVoice ? 0.94 : 0.86;
       u.volume = 1;
       u.onstart = () => {
-        if (this.seq === seq && generation === run) Studio.hostTalking = true;
+        if (this.seq === seq && generation === run) AudioSys.hostTalks(true);
       };
       u.onend = () => {
         done();
@@ -175,57 +196,116 @@ const AudioSys = {
       done();
     }
   },
-  tone(f, d, type = 'sine', vol = 0.14, slide = null) {
-    if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator(),
-      g = this.ctx.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f, t);
-    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + d);
-    o.connect(g).connect(this.ctx.destination);
-    o.start(t);
-    o.stop(t + d);
+  // Sound effects. Files: assets/sounds, made by tools/sounds/build.py.
+  clips: {},
+  playing: new Set(),
+  // Loads and decodes once. A failed download is retried the next time the sound is needed.
+  loadClip(name) {
+    return (this.clips[name] ??= fetch(asset(`assets/sounds/${name}.mp3`), { cache: 'no-cache' })
+      .then(r => {
+        if (!r.ok) throw Error(r.status);
+        return r.arrayBuffer();
+      })
+      .then(file => this.ctx.decodeAudioData(file))
+      .catch(e => {
+        this.clips[name] = null;
+        throw e;
+      }));
+  },
+  // Music and audience go through one volume control, which drops while the presenter talks.
+  bed() {
+    if (!this.bedGain) {
+      this.bedGain = this.ctx.createGain();
+      this.bedGain.connect(this.ctx.destination);
+    }
+    return this.bedGain;
+  },
+  hostTalks(on) {
+    Studio.hostTalking = on;
+    if (this.ctx) this.bed().gain.setTargetAtTime(on ? 0.3 : 1, this.ctx.currentTime, on ? 0.06 : 0.25);
+  },
+  // delay, from and length are in seconds.
+  play(name, { vol = 1, delay = 0, from = 0, length = 0, bed = false } = {}) {
+    const ctx = this.ctx;
+    if (!ctx || !this.enabled) return;
+    const at = ctx.currentTime + delay,
+      run = (this.hushes ??= 0);
+    this.loadClip(name)
+      .then(buffer => {
+        // Skip a sound whose download took so long that its moment has passed.
+        if (!this.enabled || run !== this.hushes || ctx.currentTime > at + 0.6) return;
+        const src = ctx.createBufferSource(),
+          gain = ctx.createGain(),
+          start = Math.max(at, ctx.currentTime);
+        src.buffer = buffer;
+        gain.gain.setValueAtTime(vol, start);
+        if (length) {
+          gain.gain.setValueAtTime(0, start);
+          gain.gain.linearRampToValueAtTime(vol, start + 0.12);
+          gain.gain.setValueAtTime(vol, start + length * 0.55);
+          gain.gain.linearRampToValueAtTime(0, start + length);
+        }
+        src.connect(gain).connect(bed ? this.bed() : ctx.destination);
+        src.onended = () => this.playing.delete(src);
+        this.playing.add(src);
+        src.start(start, from, length || buffer.duration);
+      })
+      .catch(() => {});
+  },
+  // Silences everything except the presenter.
+  hush() {
+    this.hushes = (this.hushes || 0) + 1;
+    this.playing.forEach(src => src.stop());
+    this.playing.clear();
+  },
+  // Silences everything, without running what was due to happen after the presenter's line.
+  silence() {
+    this.hush();
+    this.seq = (this.seq || 0) + 1;
+    Cast.stop();
+    window.speechSynthesis?.cancel();
+    this.hostTalks(false);
+  },
+  sting(name) {
+    this.play(name, { bed: true });
   },
   lockIn() {
-    this.tone(125, 0.1, 'sine', 0.22, 48);
-    this.tone(660, 0.08, 'triangle', 0.16);
-    setTimeout(() => this.tone(990, 0.12, 'triangle', 0.14), 55);
+    this.play('lock');
   },
   buzz() {
-    this.tone(88, 0.28, 'sine', 0.24, 39);
-    this.tone(180, 0.16, 'sawtooth', 0.22, 85);
-    this.tone(440, 0.11, 'square', 0.12, 720);
+    this.play('buzz');
   },
   correct() {
-    this.tone(523.25, 0.11, 'triangle', 0.18);
-    setTimeout(() => this.tone(659.25, 0.11, 'triangle', 0.18), 85);
-    setTimeout(() => this.tone(783.99, 0.26, 'triangle', 0.22), 170);
+    this.play('correct');
   },
   wrong() {
-    this.tone(240, 0.18, 'sawtooth', 0.16, 225);
-    setTimeout(() => this.tone(215, 0.18, 'sawtooth', 0.16, 195), 170);
-    setTimeout(() => this.tone(180, 0.42, 'sawtooth', 0.2, 110), 340);
+    this.play('wrong');
   },
   tick(u) {
-    this.tone(u ? 1120 : 840, 0.05, 'sine', u ? 0.12 : 0.07);
+    this.play(u ? 'hurry' : 'tick');
   },
   boom() {
-    this.tone(125, 0.55, 'sawtooth', 0.3, 30);
-    if (!this.enabled || !this.ctx) return;
-    const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.4, this.ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.25));
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
-    const gain = this.ctx.createGain();
-    gain.gain.value = 0.26;
-    src.connect(gain).connect(this.ctx.destination);
-    src.start();
+    this.play('boom');
   },
-  fanfare() {
-    [392, 523.25, 659.25, 783.99, 1046.5].forEach((n, i) => setTimeout(() => this.tone(n, 0.22, 'triangle', 0.16), i * 105));
+  splat() {
+    this.play('splat', { delay: 0.25 });
+  },
+
+  // Studio audience. Only the presenting device plays it.
+  audience(name, options) {
+    if (G.role !== 'player') this.play(name, { bed: true, ...options });
+  },
+  // A different stretch of the recording each time, so it never sounds looped.
+  applause(seconds, vol = 1, delay = 0) {
+    const length = Math.min(seconds, 8.5);
+    this.audience('applause', { vol, delay, length, from: Math.random() * (8.6 - length) });
+  },
+  laugh(big, delay = 0) {
+    this.audience(big ? 'laugh' : 'chuckle', { delay });
+  },
+  // After a reveal: applause grows with the share of right answers and with a streak.
+  react(right, answered, streak) {
+    if (right) this.applause(1.7 + right / answered + (streak >= 3 ? 1 : 0), 0.55 + (0.45 * right) / answered, 0.2);
+    else if (answered && Math.random() < 0.5) this.audience('gasp', { delay: 0.15 });
   },
 };

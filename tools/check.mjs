@@ -96,6 +96,11 @@ for (let i = 0; i < voices; i++) {
   if (!fs.existsSync(f)) bad(`${f} is missing`);
 }
 
+// 4. Each sound effect has its file, and no file is left over.
+const sounds = vm.runInNewContext(read('js/audio.js') + ';SOUND_FILES', { VOICE_LINES: [] }).map(n => `assets/sounds/${n}.mp3`);
+for (const f of sounds) if (!fs.existsSync(f)) bad(`${f} is missing`);
+for (const f of walk('assets/sounds')) if (!sounds.includes(f)) bad(`${f} is not in SOUND_FILES in js/audio.js`);
+
 if (problems.length) {
   console.error('\n' + problems.join('\n'));
   process.exit(1);

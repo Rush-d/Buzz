@@ -39,7 +39,8 @@ function startMatch() {
   Studio.confettiOn = false;
   Studio.confetti.visible = false;
   acquireWakeLock();
-  AudioSys.fanfare();
+  AudioSys.silence();
+  AudioSys.sting('opening');
   startRound();
 }
 
@@ -89,7 +90,8 @@ function showIntermission(nextRound, onContinue) {
     if (remaining <= 0) finish();
   }, 100);
   sendStateSync();
-  Cast.round(nextRound);
+  AudioSys.sting('round');
+  G.botTimeouts.push(setTimeout(() => Cast.round(nextRound), 500));
 }
 
 function startRound() {
@@ -111,7 +113,7 @@ function startRound() {
     showView('view-game-hud');
     $('intro').textContent = r.name;
     $('intro').classList.remove('hidden');
-    crowd(1.7);
+    AudioSys.applause(4, 1, 1.9);
     sendStateSync();
     const firstRun = generation;
     let started = false;
@@ -125,9 +127,10 @@ function startRound() {
       $('intro').classList.add('hidden');
       nextQuestion();
     };
-    G.botTimeouts.push(setTimeout(enter, AudioSys.enabled ? 7900 : 640));
+    G.botTimeouts.push(setTimeout(enter, AudioSys.enabled ? 12500 : 640));
     const readIntro = () => Cast.round(r, enter);
-    if (AudioSys.enabled) Cast.play(0, readIntro);
+    // The presenter starts on the last note of the opening music.
+    if (AudioSys.enabled) G.botTimeouts.push(setTimeout(() => !started && Cast.play(0, readIntro), 2300));
     else readIntro();
   }
 }
@@ -297,6 +300,7 @@ function handlePhraseLetter(pid, letter) {
     }
     setBanner(`🏆 Λύθηκε: ${G.phraseSet.phrase}`);
     AudioSys.speak('Σωστά! ' + G.phraseSet.phrase);
+    AudioSys.applause(2.4, 0.8);
     sendStateSync();
     renderRightRail();
     G.nextQTimeout = setTimeout(() => nextQuestion(), 3200);
@@ -453,7 +457,6 @@ function startTimer() {
     const r = getActiveRounds()[G.roundIdx];
     if (Math.abs(G.timer - Math.round(G.timer)) < 0.13 && G.timer > 0 && (r.mode === 'bomb' || G.timer <= 4)) {
       AudioSys.tick(G.timer <= 4);
-      if (G.timer <= 4) AudioSys.tone(105, 0.24, 'sine', 0.26, 43);
     }
     if (G.timer <= 0) {
       clearInterval(G.intv);
@@ -800,6 +803,7 @@ function reveal() {
     board.classList.remove('hidden');
     board.textContent = 'Πηγή: ' + G.curQ.source;
     AudioSys.speak('Πρώτη απάντηση: ' + top + '.');
+    AudioSys.react(G.players.filter(p => G.curQ.rank[G.answers.get(p.id)?.idx] === 0).length, G.answers.size, 0);
   } else if (G.curQ) {
     const prior = lastLead,
       fallback = banter(correct),
@@ -807,7 +811,8 @@ function reveal() {
       line = clip < 0 ? fallback : Cast.lines[clip];
     setBanner(line);
     G.lineDuration = Math.min(8500, 1100 + (G.curQ.a[correct].length + line.length) * 68);
-    if (anyOk) crowd(0.95);
+    const right = G.players.filter(p => G.answers.get(p.id)?.idx === correct);
+    AudioSys.react(right.length, G.answers.size, Math.max(0, ...right.map(p => comedyStats(p).streak)));
     if (clip >= 0) {
       G.lineDuration = Cast.ms[clip];
       const answer = G.curQ.a[correct];
@@ -856,16 +861,16 @@ function endMatch() {
   Studio.setCam('winner');
   showView('view-podium');
   sendStateSync();
-  AudioSys.fanfare();
-  crowd(2.5);
+  AudioSys.sting('win');
+  AudioSys.applause(7, 1, 1.2);
   if (w) {
     const ws = comedyStats(w);
     const loser = sorted[sorted.length - 1];
     const ls = loser ? comedyStats(loser) : null;
     const recap = ws.best >= 3 ? `και έκανε σερί ${ws.best} σωστών` : `με ${ws.right} σωστές απαντήσεις`;
-    AudioSys.speak(
-      `Συγχαρητήρια! Νικητής ο ${w.name} με ${w.score} βαθμούς, ${recap}! ${loser && loser.id !== w.id && ls && ls.wrong >= 3 ? `Όσο για τον ${loser.name}, ${ls.wrong} λάθη. Θα του στείλουμε εγκυκλοπαίδεια για τις γιορτές.` : 'Οι υπόλοιποι, την επόμενη φορά με διάβασμα!'}`
-    );
+    const speech = `Συγχαρητήρια! Νικητής ο ${w.name} με ${w.score} βαθμούς, ${recap}! ${loser && loser.id !== w.id && ls && ls.wrong >= 3 ? `Όσο για τον ${loser.name}, ${ls.wrong} λάθη. Θα του στείλουμε εγκυκλοπαίδεια για τις γιορτές.` : 'Οι υπόλοιποι, την επόμενη φορά με διάβασμα!'}`;
+    // The winner's music plays alone first.
+    G.botTimeouts.push(setTimeout(() => AudioSys.speak(speech), AudioSys.enabled ? 2300 : 0));
   }
 }
 function buildLetterGrid(guessedSet, local = false) {
