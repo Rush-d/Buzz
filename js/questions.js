@@ -2,23 +2,22 @@
 // Question pools, picking, and the history of questions already seen on this device.
 
 const QUESTIONS = [];
-const questionPools = { classic: [], mix: [], pop: [] };
-// Called by the files in questions/. Every question also joins the "mix" pool.
+const questionPools = { adults: [], hard: [], classic: [], pop: [], mix: [] };
+// Called by the files in questions/. Every question also joins "mix", and level 3 questions join "hard".
+// "adults" plays its own questions together with the general ones in "classic".
 function addQuestions(pool, list) {
   questionPools[pool] ??= [];
   for (const question of list) {
     const i = QUESTIONS.push(question) - 1;
+    questionPools[pool].push(i);
     questionPools.mix.push(i);
-    if (pool !== 'mix') questionPools[pool].push(i);
+    if (pool === 'classic') questionPools.adults.push(i);
+    if (question.level === 3) questionPools.hard.push(i);
   }
 }
 function activePool() {
-  return questionPools[$('pool8').value] || questionPools.classic;
+  return questionPools[$('pool8').value] || questionPools.adults;
 }
-
-// The presenter has a recorded joke for answering "Spain" here, so the code needs to know this one.
-const romeQ = { cat: 'Γεωγραφία', q: 'Σε ποια χώρα βρίσκεται η Ρώμη;', a: ['Πορτογαλία', 'Ισπανία', 'Ιταλία', 'Γαλλία'], c: 2 };
-addQuestions('mix', [romeQ]);
 
 // Seen questions are saved by an id made from their text, so the files can be reordered freely.
 const SEEN_KEY = 'buzz_seen_ids',
@@ -30,23 +29,10 @@ function questionId({ q }) {
 }
 function loadSeen() {
   try {
-    const old = JSON.parse(localStorage.getItem(OLD_SEEN_KEY) || 'null');
-    if (Array.isArray(old)) {
-      // Up to v15 positions were saved, in this order: 126 classic, 120 pop, Rome, the other 48 classic.
-      const { classic, pop, mix } = questionPools,
-        order = [
-          ...classic.slice(0, 126),
-          ...pop.slice(0, 120),
-          mix.find(i => QUESTIONS[i] === romeQ),
-          ...classic.slice(126, 174),
-        ];
-      G.usedQ = new Set(old.map(i => order[i]).filter(i => i != null));
-      saveSeen();
-      localStorage.removeItem(OLD_SEEN_KEY);
-    } else {
-      const ids = new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'));
-      G.usedQ = new Set(QUESTIONS.flatMap((question, i) => (ids.has(questionId(question)) ? [i] : [])));
-    }
+    // Up to v15 positions in a fixed list were saved. Those questions have since been replaced, so start fresh.
+    localStorage.removeItem(OLD_SEEN_KEY);
+    const ids = new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'));
+    G.usedQ = new Set(QUESTIONS.flatMap((question, i) => (ids.has(questionId(question)) ? [i] : [])));
   } catch (e) {}
   updatePoolCounter();
 }

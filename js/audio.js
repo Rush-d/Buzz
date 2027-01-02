@@ -84,16 +84,13 @@ const Cast = {
     const idx = G.answers.get(p.id)?.idx,
       ok = idx === correct;
     const leads = ok && G.players.every(x => x === p || x.score < p.score) && prior !== p;
-    const rome = G.curQ.q === romeQ.q && G.curQ.a[idx] === 'Ισπανία';
-    const options = rome
-      ? [2]
-      : leads
-        ? [...(prior ? [3] : []), 6, 4]
-        : ok
-          ? [4]
-          : idx >= 0 && G.curQ.a.length === 4
-            ? [...(comedyStats(p).wrong > 1 ? [1] : []), 5]
-            : [];
+    const options = leads
+      ? [...(prior ? [3] : []), 6, 4]
+      : ok
+        ? [4]
+        : idx >= 0 && G.curQ.a.length === 4
+          ? [...(comedyStats(p).wrong > 1 ? [1] : []), 5]
+          : [];
     let i = options.find(n => !this.used.has(n));
     if (i == null && idx >= 0) {
       const pool = ok ? reactionClips.right : reactionClips.wrong;
