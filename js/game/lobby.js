@@ -40,15 +40,15 @@ function roles() {
 const directions = {
   speed: 'Πάτησε απάντηση. Η ταχύτητα δίνει πόντους.',
   fastest: 'Πάτα BUZZ! Μόνο ο πρώτος απαντά.',
-  bomb: 'Απάντησε σωστά για να περάσεις τη βόμβα!',
+  bomb: 'Σωστή απάντηση: +100 και η βόμβα φεύγει!',
   steal: 'Πάτησε απάντηση για να κλέψεις πόντους.',
   wager: 'Πάτησε απάντηση για το ποντάρισμα.',
   final: 'Διάλεξε απάντηση για 600 πόντους!',
   pie: 'Σωστή απάντηση +300. Αν πετύχεις παίκτη που έκανε λάθος, κερδίζεις άλλα 120!',
   ally: 'Σωστή απάντηση +300. Διάλεξε σύμμαχο. Αν το βρει κι εκείνος, παίρνεις άλλα 150!',
   poll: 'Ψήφισε, δες την κατανομή και άλλαξε γνώμη αν θέλεις. Σωστή τελική απάντηση +300.',
-  survey: 'Πάτησε πρώτος κάθε ελεύθερη επιλογή για 150 πόντους.',
-  phrase: 'Διάλεξε γράμμα. Κάθε εμφάνιση δίνει 100 πόντους.',
+  survey: 'Ποια απάντηση ήρθε πρώτη; 500, 300, 200, 100 ή 0 βαθμοί.',
+  phrase: 'Διάλεξε γράμμα. Κάθε εμφάνιση +100, η λύση +200.',
 };
 function guide(s, guest) {
   const phase = s.phase,
@@ -59,17 +59,24 @@ function guide(s, guest) {
   if (phase === 'LOBBY') return 'Μπήκες! Περίμενε την έναρξη.';
   if (phase === 'PODIUM') return 'Τέλος παιχνιδιού • ' + (me?.score || 0) + ' πόντοι';
   if (phase === 'INTERMISSION') return 'Επόμενος γύρος • ' + s.round.short;
-  if (phase === 'WAGER') return guest ? 'Ο οικοδεσπότης επιλέγει ποντάρισμα για όλους.' : 'Διάλεξε κοινό ποντάρισμα για όλους.';
+  if (phase === 'WAGER')
+    return !me
+      ? 'Οι παίκτες ποντάρουν.'
+      : me.stake
+        ? '✓ Πόνταρες ' + me.stake + ' • Περιμένουμε τους άλλους'
+        : 'Πόνταρε! Αν αργήσεις, παίζεις ' + WAGERS[0] + '.';
   if (phase === 'READING') return !s.question ? s.round.short + ' • ' + directions[m] : 'Άκου την ερώτηση. Περίμενε το σήμα.';
-  if (phase === 'REVEAL') return s.hostLine || 'Τέλος χρόνου!';
+  if (phase === 'REVEAL')
+    return (s.hostLine || 'Τέλος χρόνου!') + (guest && s.question?.rank ? ' • Πηγή: ' + s.question.source : '');
 
   if (!me) return 'Μόνο παρουσίαση • Οι παίκτες απαντούν στα κινητά.';
   if (me.answered) return '✓ Καταχωρήθηκε • Περιμένουμε τους άλλους';
   if (m === 'fastest' && s.fastestId)
     return s.fastestId === me.id ? 'Κέρδισες το BUZZ! Πάτα απάντηση.' : 'Απαντά ο παίκτης ' + name(s.fastestId) + '.';
   if (m === 'bomb' && s.bombHolderId !== me.id) return 'Βόμβα • ' + name(s.bombHolderId) + ' απαντά. Περίμενε.';
+  if (me.waiting) return m === 'phrase' ? 'Λάθος γράμμα! Περίμενε λίγο.' : 'Λάθος! Μια ανάσα και ξανά.';
   if (m === 'bomb' && s.retry) return 'Λάθος! Δοκίμασε ξανά πριν σκάσει!';
-  if (m === 'wager') return 'Διάλεξε απάντηση • ' + s.stake + ' πόντοι';
+  if (m === 'wager') return 'Διάλεξε απάντηση • ' + me.stake + ' πόντοι';
   if (m === 'phrase') return (guest ? s.phrase?.hint + ' • ' : '') + directions.phrase;
   return directions[m] || '';
 }

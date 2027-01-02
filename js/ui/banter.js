@@ -82,20 +82,11 @@ function banter(correct) {
   if (kind === 'memory' && bloopers.includes(memory)) bloopers.splice(bloopers.indexOf(memory), 1);
   return line;
 }
+// Sounds load as soon as the browser allows audio. The presenter's recordings are bigger and wait until the
+// studio is up, so they do not slow it down.
 function studioBoot() {
-  if (Studio.ready) return;
-  Studio.ready = true;
-  Cast.preload();
   AudioSys.preload();
-  try {
-    Studio.init();
-  } catch (e) {
-    console.warn('Lite stage', e.message);
-    document.body.classList.add('lite');
-    Studio.confetti = {};
-    Studio.podiums = [];
-    for (const fn of ['syncPodiums', 'setPodiumStatus', 'react', 'spawnPopup', 'setCam', 'loop']) Studio[fn] = () => {};
-  }
+  openStudio().finally(() => Cast.preload());
 }
 function mobileState() {
   const local = G.players.find(p => p.isLocal),
@@ -104,19 +95,24 @@ function mobileState() {
   $('hud-red-buzzer').disabled = G.phase !== 'BUZZ_OPEN' || G.paused || !local;
   document
     .querySelectorAll('#keys button')
-    .forEach(b => (b.disabled = !local || G.paused || G.phase !== 'PHRASE_OPEN' || G.phraseGuessed?.has(b.textContent)));
-  document.querySelectorAll('.wager-btn').forEach(b => (b.disabled = G.phase !== 'WAGER' || G.paused));
+    .forEach(
+      b =>
+        (b.disabled =
+          !local || G.paused || G.phase !== 'PHRASE_OPEN' || G.waiting.has(local.id) || G.phraseGuessed?.has(b.textContent))
+    );
+  document
+    .querySelectorAll('.wager-btn')
+    .forEach(b => (b.disabled = !local || G.phase !== 'WAGER' || G.paused || G.wagers.has(local.id)));
   const enabled =
     local &&
     !G.paused &&
     G.phase === 'ANSWER_OPEN' &&
     !G.answers.has(local.id) &&
+    !G.waiting.has(local.id) &&
     (r.mode !== 'fastest' || G.fastestId === local.id) &&
     (r.mode !== 'bomb' || G.bombHolderId === local.id);
-  document.querySelectorAll('#hud-left-col button').forEach((b, i) => {
-    const used = r.mode === 'survey' && !!G.surveyFound?.[i];
-    b.disabled = !enabled || used;
-    b.classList.toggle('claimed', used);
+  document.querySelectorAll('#hud-left-col button').forEach(b => {
+    b.disabled = !enabled;
   });
 }
 $('roundPicker').onclick = () => $('rounds').showModal();
@@ -130,7 +126,8 @@ for (const mode of ['family', 'versus'])
   $('pick-mode-' + mode).onclick = () => {
     G.roomMode = mode;
     for (const m of ['family', 'versus']) $('pick-mode-' + m).setAttribute('aria-pressed', mode === m);
-    $('rule').textContent = mode === 'family' ? 'Με αφήγηση και χωρίς ποινές' : 'Άμεση απάντηση • Λιγότερος χρόνος • Ποινές';
+    $('rule').textContent =
+      mode === 'family' ? 'Με αφήγηση • Ποινή μόνο στο Ρίσκο' : 'Άμεση απάντηση • Λιγότερος χρόνος • Ποινές';
   };
 $('join-code-input').oninput = e => (e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
 $('join-name-input').onkeydown = e => {

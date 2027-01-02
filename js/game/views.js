@@ -66,7 +66,7 @@ function makeCode() {
 }
 function getActiveRounds() {
   const f = ROUNDS.find(r => r.mode === G.showMode);
-  return f ? [{ ...f, count: f.count === 1 ? 1 : 4 }] : fullShow;
+  return f ? [{ ...f, count: f.count === 1 ? 3 : 4 }] : ROUNDS;
 }
 function renderPlayers() {
   roles();

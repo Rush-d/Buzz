@@ -81,9 +81,9 @@ const choices7 = [
   ['eyes', 'Γυαλιά', ['Δικά του', 'Χωρίς', 'Στρογγυλά', 'Τετράγωνα', 'Ηλίου', 'Αστέρια', 'Μάσκα']],
 ];
 function fit7() {
-  const lite = document.body.classList.contains('lite');
-  if (lite) still('mirror7', [draft7.face]);
-  else Studio.preview(draft7);
+  const lite = Studio.broken;
+  still('mirror7', [draft7.face]);
+  Studio.preview(draft7);
 
   const tabs = $('options7');
   const scroll = tabs.scrollTop;
@@ -125,7 +125,7 @@ function fit7() {
 
 for (const btn of document.querySelectorAll('.wardrobe'))
   btn.onclick = () => {
-    studioBoot();
+    openStudio().then(() => room7.open && fit7());
     draft7 = { ...profile7 };
     $('nick7').value = btn.id === 'joinDress7' ? $('join-name-input').value : nick7;
     room7.showModal();
@@ -147,7 +147,7 @@ $('keep7').onclick = () => {
   nick7 = cleanName($('nick7').value);
   $('join-name-input').value = nick7;
   photo7 = '';
-  if (!document.body.classList.contains('lite')) {
+  if (Studio.model && !Studio.tryOn) {
     const r = Studio.renderer;
     r.setPixelRatio(1);
     r.setSize(180, 204, false);

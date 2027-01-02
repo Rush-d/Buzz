@@ -17,8 +17,9 @@ const browser = await chromium.launch({
 const page = await browser.newPage();
 page.on('pageerror', e => console.error(e.message));
 await page.goto(pathToFileURL(page_).href + '?room=PREVIEW');
-const png = await page.evaluate(shots => {
-  studioBoot();
+const png = await page.evaluate(async shots => {
+  await openStudio();
+  await fetchParts(shots.filter(q => q.i !== 9).map(q => styleOf(q.look || {}, q.i)));
   const W = 480,
     H = 520,
     cols = Math.min(4, shots.length),

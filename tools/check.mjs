@@ -34,6 +34,24 @@ for (const [, file, stamp] of listed) {
   if (process.argv.includes('--fix')) html = html.replace(`${file}?v=${stamp}`, `${file}?v=${now}`);
   else bad(`${file} changed: run "node tools/check.mjs --fix"`);
 }
+// The wardrobe files share one stamp, and each must parse.
+const PARTS = 'assets/models/parts';
+const parts = walk(PARTS).sort(),
+  hash = createHash('sha256');
+for (const file of parts) {
+  hash.update(read(file));
+  try {
+    new vm.Script(read(file), { filename: file });
+  } catch (e) {
+    bad(`${file}: ${e.message}`);
+  }
+}
+const partStamp = html.match(/parts\/\*\.js\?v=(\w+)/)?.[1],
+  partNow = hash.digest('hex').slice(0, 8);
+if (partStamp !== partNow) {
+  if (process.argv.includes('--fix')) html = html.replace(`parts/*.js?v=${partStamp}`, `parts/*.js?v=${partNow}`);
+  else bad(`${PARTS} changed: run "node tools/check.mjs --fix"`);
+}
 if (html !== read('index.html')) fs.writeFileSync('index.html', html);
 for (const file of ['css', 'js', 'questions'].flatMap(walk))
   if (!files.includes(file)) bad(`${file} is not loaded by index.html`);
@@ -76,7 +94,16 @@ for (const file of walk('questions')) {
   }
 }
 const sets = vm.runInContext('({SURVEY_SETS, PHRASE_SETS})', box);
-for (const s of sets.SURVEY_SETS) if (s.answers.length !== 5) bad(`surveys.js "${s.q}": needs five answers`);
+for (const s of sets.SURVEY_SETS) {
+  const at = `surveys.js "${s.q}"`;
+  if (s.answers.length !== 5 || new Set(s.answers).size !== 5) bad(`${at}: needs five different answers`);
+  if (!s.source || !/^https:/.test(s.url)) bad(`${at}: needs the source and url of the published figures`);
+  if (s.shares && (s.shares.length !== 5 || s.shares.some((n, i) => i && n >= s.shares[i - 1])))
+    bad(`${at}: needs five shares, highest first, without ties`);
+  if (seen.has(tidy(s.q))) bad(`${at}: same question twice`);
+  seen.set(tidy(s.q), at);
+}
+console.log(`surveys: ${sets.SURVEY_SETS.length}, phrases: ${sets.PHRASE_SETS.length}`);
 for (const s of sets.PHRASE_SETS)
   if (!/^[Α-Ω ]+$/.test(s.phrase)) bad(`phrases.js "${s.phrase}": use capital Greek letters without accents`);
 

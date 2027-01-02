@@ -95,10 +95,12 @@ function showBeat(s, guest = false) {
     tone = 'gold';
     still('victoryStage', [first.look?.face ?? first.seatId]);
     id = first.id;
-  } else if (phase === 'REVEAL' && s.question && !['survey', 'bomb'].includes(s.round.id)) {
+  } else if (phase === 'REVEAL' && s.question && s.round.id !== 'bomb') {
     const won = local ? local.answered && !local.wrong : delta > 0;
     tone = won ? 'win' : 'miss';
     text = local ? (won ? 'ΣΩΣΤΑ!' : local.wrong ? 'ΛΑΘΟΣ' : 'ΕΚΤΟΣ ΧΡΟΝΟΥ') : first?.name || '';
+    if (s.question.rank && local?.answered)
+      text = ['ΤΟ ΠΙΟ ΔΗΜΟΦΙΛΕΣ!', '2η ΘΕΣΗ', '3η ΘΕΣΗ', '4η ΘΕΣΗ', 'ΤΕΛΕΥΤΑΙΟ!'][s.question.rank[local.pick]];
     if (!local && delta === 0) {
       text = 'Η ΑΠΑΝΤΗΣΗ';
       tone = 'gold';

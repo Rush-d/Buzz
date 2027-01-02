@@ -140,13 +140,13 @@ load([
  </div>
  <section class="deck">
  <div class="pair rules"><button id="pick-mode-family" aria-pressed="true">Παρέα</button><button id="pick-mode-versus" aria-pressed="false">Versus</button></div>
- <p id="rule">Με αφήγηση και χωρίς ποινές</p>
+ <p id="rule">Με αφήγηση • Ποινή μόνο στο Ρίσκο</p>
  <button id="roundPicker"><span>Γύροι</span><strong id="chosen">Πλήρης εκπομπή</strong><span>⌄</span></button>
  <button id="btn-open-host"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8M12 7v8M8 11h8"/></svg>Δημιουργία δωματίου</button>
  <button id="btn-open-join"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Σύνδεση με κωδικό</button>
  <button id="btn-quick-demo">▶　Παίξε με bots</button>
  </section>
- <dialog id="rounds"><h2>Επιλογή γύρων</h2><p id="pool-counter"></p><select id="pool8" aria-label="Ερωτήσεις"><option value="adults">Για 35–55 · έμφαση στην Ελλάδα</option><option value="hard">Μόνο δύσκολες</option><option value="classic">Γενικές γνώσεις · Ελλάδα &amp; Κύπρος</option><option value="pop">Pop &amp; Tech</option><option value="mix">Όλες οι ερωτήσεις</option></select><section>            <button data-mode="full6" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-black bg-cyan-500/30 border border-cyan-300 text-white">Πλήρης εκπομπή</button>            <button data-mode="speed" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300">Γ1 Βαθμοί</button>            <button data-mode="fastest" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300">Γ2 Buzzer</button>            <button data-mode="bomb" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300">Γ3 Βόμβα</button>            <button data-mode="steal" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300">Γ4 Κλοπή</button>            <button data-mode="wager" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300">Γ5 Ρίσκο</button>                        <button data-mode="pie" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-amber-300">Τουρτομαχία</button><button data-mode="ally" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-amber-300">Σύμμαχοι</button><button data-mode="poll" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-amber-300">Δεύτερη σκέψη</button>            <button data-mode="survey" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-cyan-300">📊 5x5</button>            <button data-mode="phrase" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-emerald-300">🎡 Τροχός</button><button data-mode="final" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300">Τελικός ×2</button></section><button onclick="this.parentNode.close()">Κλείσιμο</button></dialog>
+ <dialog id="rounds"><h2>Επιλογή γύρων</h2><p id="pool-counter"></p><select id="pool8" aria-label="Ερωτήσεις"><option value="adults">Για 35–55 · έμφαση στην Ελλάδα</option><option value="hard">Μόνο δύσκολες</option><option value="classic">Γενικές γνώσεις · Ελλάδα &amp; Κύπρος</option><option value="pop">Pop &amp; Tech</option><option value="mix">Όλες οι ερωτήσεις</option></select><section>            <button data-mode="full6" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-black bg-cyan-500/30 border border-cyan-300 text-white">Πλήρης εκπομπή</button>            <button data-mode="speed" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300">Βαθμοί</button>            <button data-mode="fastest" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300">Buzzer</button>            <button data-mode="bomb" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300">Καυτή πατάτα</button>            <button data-mode="steal" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300">Κλοπή</button>            <button data-mode="wager" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300">Ρίσκο</button>                        <button data-mode="pie" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-amber-300">Τουρτομαχία</button><button data-mode="ally" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-amber-300">Σύμμαχοι</button><button data-mode="poll" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-amber-300">Δεύτερη σκέψη</button>            <button data-mode="survey" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-cyan-300">📊 5x5</button>            <button data-mode="phrase" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-emerald-300">🎡 Τροχός</button><button data-mode="final" class="show-mode-btn rounded-xl px-2.5 py-1 text-[11px] font-bold bg-white/5 border border-white/15 text-slate-300">Τελικός ×2</button></section><button onclick="this.parentNode.close()">Κλείσιμο</button></dialog>
 </div>
 
 
@@ -334,6 +334,13 @@ load([
         <div id="ctrl-letter-grid" class="grid grid-cols-6 gap-1.5"></div>
       </div>
 
+      <div id="ctrl-wager-wrap" class="hidden grid grid-cols-4 gap-2 my-2">
+        <button data-wager="50" class="wager-btn font-black py-2.5">50</button>
+        <button data-wager="100" class="wager-btn font-black py-2.5">100</button>
+        <button data-wager="250" class="wager-btn font-black py-2.5">250</button>
+        <button data-wager="500" class="wager-btn font-black py-2.5">500</button>
+      </div>
+
       <div id="ctrl-buzzer-wrap" class="flex flex-col items-center justify-center my-2">
         <button id="ctrl-buzzer" disabled class="red-buzzer-btn w-44 h-44 sm:w-48 sm:h-48 rounded-full flex flex-col items-center justify-center text-white font-black tracking-wider uppercase">
           <span class="text-3xl leading-none">BUZZ!</span>
@@ -389,8 +396,23 @@ load([
   </div>
 
 <script>
-load([
+// The 3D. It loads after the game itself, and only on phones that show the studio (js/studio/loader.js).
+const STAGE_FILES = [
   'vendor/three.min.js?v=170c6789',
+  'js/characters/sculpt.js',
+  'js/characters/face.js',
+  'assets/models/host.js?v=5e3b408e',
+  'js/characters/wardrobe.js',
+  'js/characters/detail.js',
+  'js/characters/host.js',
+  'js/characters/contestant.js',
+  'js/studio/set.js',
+  'js/studio/bomb.js',
+  'js/studio/studio.js',
+];
+// One file for each face, outfit, hat and pair of glasses, loaded when someone wears it.
+const PART_FILES = 'assets/models/parts/*.js?v=a386eb2f';
+load([
   'vendor/peerjs.min.js?v=29e6ad48',
   'vendor/qrcode.min.js?v=7ce71906',
 
@@ -410,19 +432,9 @@ load([
   'js/voice-lines.js',
   'js/audio.js',
 
-  // Characters
-  'js/characters/sculpt.js',
-  'js/characters/face.js',
-  'assets/models/host.js?v=d88f4c09',
-  'assets/models/wardrobe.js?v=1d485ec1',
-  'js/characters/wardrobe.js',
-  'js/characters/host.js',
-  'js/characters/contestant.js',
-
-  // Studio
-  'js/studio/set.js',
-  'js/studio/bomb.js',
-  'js/studio/studio.js',
+  // Characters and studio
+  'js/characters/looks.js',
+  'js/studio/loader.js',
 
   // Game
   'js/game/state.js',

@@ -12,13 +12,21 @@ const inline = {};
 for (const dir of ['portraits', 'voice', 'sounds'])
   for (const f of fs.readdirSync(`assets/${dir}`)) inline[`assets/${dir}/${f}`] = data(`assets/${dir}/${f}`);
 
-const html = fs
-  .readFileSync('index.html', 'utf8')
+const page = fs.readFileSync('index.html', 'utf8');
+const stage = page.match(/const STAGE_FILES = \[([\s\S]*?)\];/)[1];
+const html = page
   .replace(/load\(\[([\s\S]*?)\]\);\n<\/script>/g, (_, list) => {
     const files = [...list.matchAll(/^\s+'([^'?]+)[^']*',$/gm)].map(m => m[1]);
+    // In one file there is nothing to load later: the 3D and the whole wardrobe follow the game.
+    const later = list.includes('js/main.js')
+      ? [
+          ...[...stage.matchAll(/^\s+'([^'?]+)[^']*',$/gm)].map(m => m[1]),
+          ...fs.readdirSync('assets/models/parts').map(f => `assets/models/parts/${f}`),
+        ]
+      : [];
     return (
       '</script>\n' +
-      files
+      [...files, ...later]
         .map(f => {
           const text = fs.readFileSync(f, 'utf8');
           if (f.endsWith('.css'))
