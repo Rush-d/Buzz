@@ -110,6 +110,10 @@ function finishChoice() {
   setBanner('Σωστή απάντηση • ' + G.curQ.a[correct]);
   if (a.points.some(Boolean)) AudioSys.correct();
   else AudioSys.wrong();
+  if (a.events.length) {
+    AudioSys.splat();
+    AudioSys.laugh(true, 0.6);
+  }
   if (a.events.length && G.qInRound === getActiveRounds()[G.roundIdx].count) Cast.play(37);
   else AudioSys.speak(G.curQ.a[correct]);
   renderRightRail();

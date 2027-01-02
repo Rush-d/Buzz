@@ -82,40 +82,11 @@ function banter(correct) {
   if (kind === 'memory' && bloopers.includes(memory)) bloopers.splice(bloopers.indexOf(memory), 1);
   return line;
 }
-function crowd(seconds) {
-  const c = AudioSys.ctx;
-  if (!c || !AudioSys.enabled || G.role === 'player') return;
-  const rate = c.sampleRate,
-    n = Math.floor(rate * seconds),
-    buf = c.createBuffer(2, n, rate);
-  for (let k = 0; k < 2; k++) {
-    const a = buf.getChannelData(k);
-    for (let j = 0; j < seconds * 220; j++) {
-      const start = Math.floor(Math.random() * n),
-        len = rate * (0.023 + Math.random() * 0.055),
-        vol = (0.03 + 0.09 * Math.random()) * Math.min(1, start / (rate * 0.13), (n - start) / (rate * 0.55));
-      let last = 0;
-      for (let i = 0; i < len && i + start < n; i++) {
-        const x = Math.random() * 2 - 1;
-        a[start + i] += vol * (x + 0.48 * last) * (1 - i / len) ** 3;
-        last = x;
-      }
-    }
-  }
-  const source = c.createBufferSource(),
-    filter = c.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.value = 1550;
-  filter.Q.value = 0.75;
-  source.buffer = buf;
-  source.connect(filter).connect(c.destination);
-  source.start();
-  AudioSys.cheer = source;
-}
 function studioBoot() {
   if (Studio.ready) return;
   Studio.ready = true;
   Cast.preload();
+  AudioSys.preload();
   try {
     Studio.init();
   } catch (e) {
@@ -171,9 +142,9 @@ $('btn-director-toggle').ariaLabel = 'Σκηνοθεσία';
 $('btn-audio').addEventListener('click', () => {
   if (AudioSys.enabled) {
     if (G.phase === 'READING' && G.curQ) queueMicrotask(() => G.openInputs?.());
-    AudioSys.cheer?.stop();
+    AudioSys.hush();
     window.speechSynthesis?.cancel();
-    Studio.hostTalking = false;
+    AudioSys.hostTalks(false);
     queueMicrotask(() => Cast.stop(true));
   } else AudioSys.unlock();
 });

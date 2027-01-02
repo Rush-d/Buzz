@@ -12,11 +12,13 @@ document.getElementById('btn-start-match').addEventListener('click', startMatch)
 document.getElementById('btn-rematch').addEventListener('click', startMatch);
 document.getElementById('btn-home').addEventListener('click', () => {
   clearScheduledTimers();
+  AudioSys.silence();
   Studio.setCam('crane');
   showView('view-start');
 });
 document.getElementById('btn-pause-home').addEventListener('click', () => {
   clearScheduledTimers();
+  AudioSys.silence();
   G.paused = false;
   document.getElementById('pause-overlay').classList.add('hidden');
   Studio.setCam('crane');
@@ -34,8 +36,8 @@ $('btn-test-voice').onclick = () => {
 };
 document.getElementById('btn-lobby-test-audio').addEventListener('click', () => {
   AudioSys.unlock();
-  AudioSys.fanfare();
-  Cast.play(0);
+  AudioSys.sting('round');
+  setTimeout(() => Cast.play(0), 600);
 });
 document.getElementById('btn-audio').addEventListener('click', () => {
   AudioSys.enabled = !AudioSys.enabled;
