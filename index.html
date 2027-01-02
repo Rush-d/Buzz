@@ -389,8 +389,23 @@ load([
   </div>
 
 <script>
-load([
+// The 3D. It loads after the game itself, and only on phones that show the studio (js/studio/loader.js).
+const STAGE_FILES = [
   'vendor/three.min.js?v=170c6789',
+  'js/characters/sculpt.js',
+  'js/characters/face.js',
+  'assets/models/host.js?v=5e3b408e',
+  'js/characters/wardrobe.js',
+  'js/characters/detail.js',
+  'js/characters/host.js',
+  'js/characters/contestant.js',
+  'js/studio/set.js',
+  'js/studio/bomb.js',
+  'js/studio/studio.js',
+];
+// One file for each face, outfit, hat and pair of glasses, loaded when someone wears it.
+const PART_FILES = 'assets/models/parts/*.js?v=a386eb2f';
+load([
   'vendor/peerjs.min.js?v=29e6ad48',
   'vendor/qrcode.min.js?v=7ce71906',
 
@@ -410,19 +425,9 @@ load([
   'js/voice-lines.js',
   'js/audio.js',
 
-  // Characters
-  'js/characters/sculpt.js',
-  'js/characters/face.js',
-  'assets/models/host.js?v=d88f4c09',
-  'assets/models/wardrobe.js?v=1d485ec1',
-  'js/characters/wardrobe.js',
-  'js/characters/host.js',
-  'js/characters/contestant.js',
-
-  // Studio
-  'js/studio/set.js',
-  'js/studio/bomb.js',
-  'js/studio/studio.js',
+  // Characters and studio
+  'js/characters/looks.js',
+  'js/studio/loader.js',
 
   // Game
   'js/game/state.js',

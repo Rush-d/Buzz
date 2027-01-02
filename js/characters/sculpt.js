@@ -5,7 +5,6 @@ const T = THREE,
   V = (...xyz) => new T.Vector3(...xyz),
   pi = Math.PI,
   { sin, cos, pow } = Math;
-const swatch = ['#2a9aff', '#ff753b', '#10db98', '#ffbe20', '#ee66c7', '#70f6ee'];
 const gold = 0xffbc36,
   ink = 0x130f28,
   white = 0xfffbef;

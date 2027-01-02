@@ -98,24 +98,94 @@ function inflate(src, size) {
   }
   return out;
 }
-const unbase = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+// Models travel as text so the game also opens straight from a folder. The browser unpacks them off the main thread
+// where it can; inflate() above covers older phones.
+function unbase(s) {
+  const text = atob(s),
+    out = new Uint8Array(text.length);
+  for (let i = 0; i < out.length; i++) out[i] = text.charCodeAt(i);
+  return out;
+}
+async function unpack(text, size) {
+  const raw = unbase(text);
+  try {
+    const open = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(open).arrayBuffer());
+  } catch {
+    return inflate(raw, size);
+  }
+}
+async function unpackHost() {
+  if (!castPack.data) return;
+  castPack.bytes = await unpack(castPack.data, castPack.size);
+  castPack.data = null;
+}
+// A wardrobe file holds one item, or a contestant's hair and face, or the parts everybody has ("base").
+const unpacked = new Set();
+async function fetchPart(file) {
+  await stageScript(PART_FILES.replace('*', file));
+  const names = file === 'base' ? ['hand', 'legs', 'neck'] : [file, file + 'Face'].filter(n => wardrobe[n]);
+  for (const n of names) {
+    const d = wardrobe[n];
+    if (d.d) d.bytes = await unpack(d.d, d.v * (d.s ? 12 : 9) + d.t * 6);
+    d.d = null;
+  }
+  unpacked.add(file);
+}
+function partsOf(look) {
+  const [cut, eyes] = own12[look.face];
+  return ['base', names12[look.face], outfits[look.cut || cut][0], hats[look.accessory], specs[look.eyes || eyes]].filter(
+    Boolean
+  );
+}
+const partsReady = look => partsOf(look).every(f => unpacked.has(f));
+const fetchParts = looks => Promise.all([...new Set(looks.flatMap(partsOf))].filter(f => !unpacked.has(f)).map(fetchPart));
+
+// Undo "difference from the one before", kept small by storing signs in the lowest bit.
+const unzig = z => (z & 1 ? -((z + 1) >> 1) : z >> 1);
+// Triangles are stored as distance back from the newest point.
+function readTriangles(b, at, m) {
+  const idx = new Uint16Array(m);
+  for (let q = 0, high = 0; q < m; q++) {
+    const v = high - (b[at + q] | (b[at + m + q] << 8));
+    idx[q] = v;
+    if (v === high) high++;
+  }
+  return idx;
+}
 function castPart(name) {
   return fired('cast' + name, () => {
-    const d = castPack.meta[name],
-      g = new T.BufferGeometry(),
-      bytes = fired('bytes', () => inflate(unbase(castPack.data), castPack.size).buffer),
-      read = (k, A) => new A(bytes, ...d[k]),
-      p = read('p', Uint16Array),
-      pos = new Float32Array(p.length);
-    for (let q = 0; q < p.length; q++) pos[q] = d.lo[q % 3] + ((d.hi[q % 3] - d.lo[q % 3]) * p[q]) / 65535;
-    g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    g.setAttribute('normal', new T.BufferAttribute(read('n', Int8Array), 3, true));
-    g.setAttribute('color', new T.BufferAttribute(read('c', Uint8Array), 4, true));
-    g.setIndex(new T.BufferAttribute(read('i', Uint16Array), 1));
-    if (d.j) {
-      g.setAttribute('skinIndex', new T.BufferAttribute(read('j', Uint8Array), 4));
-      g.setAttribute('skinWeight', new T.BufferAttribute(read('w', Uint8Array), 4, true));
+    const { meta, bytes: b } = castPack,
+      d = meta[name],
+      n = d.v,
+      m = d.t * 3,
+      g = new T.BufferGeometry();
+    let at = 0;
+    for (const k of ['body', 'trim', 'head', 'mic']) {
+      if (k === name) break;
+      at += meta[k].v * (meta[k].s ? 21 : 13) + meta[k].t * 6;
     }
+    const pos = new Float32Array(n * 3),
+      nor = new Int8Array(n * 3);
+    for (let c = 0; c < 3; c++)
+      for (let q = 0, v = 0, u = 0; q < n; q++) {
+        v = (v + unzig(b[at + c * n + q] | (b[at + (c + 3) * n + q] << 8))) & 65535;
+        pos[q * 3 + c] = d.lo[c] + ((d.hi[c] - d.lo[c]) * v) / 65535;
+        nor[q * 3 + c] = u += b[at + (c + 6) * n + q];
+      }
+    const four = plane => {
+      const a = new Uint8Array(n * 4);
+      for (let c = 0; c < 4; c++) for (let q = 0; q < n; q++) a[q * 4 + c] = b[at + (plane + c) * n + q];
+      return a;
+    };
+    g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new T.BufferAttribute(nor, 3, true));
+    g.setAttribute('color', new T.BufferAttribute(four(9), 4, true));
+    if (d.s) {
+      g.setAttribute('skinIndex', new T.BufferAttribute(four(13), 4));
+      g.setAttribute('skinWeight', new T.BufferAttribute(four(17), 4, true));
+    }
+    g.setIndex(new T.BufferAttribute(readTriangles(b, at + n * (d.s ? 21 : 13), m), 1));
     g.userData.shared12 = true;
     return g;
   });
@@ -127,14 +197,13 @@ function garment(name) {
       n = d.v,
       m = d.t * 3,
       skinned = d.s,
-      b = inflate(unbase(d.d), n * (skinned ? 12 : 9) + m * 2),
+      b = d.bytes,
       pos = new Float32Array(n * 3),
       nor = new Float32Array(n * 3),
-      idx = new Uint16Array(m);
+      idx = readTriangles(b, 9 * n, m);
     for (let c = 0; c < 3; c++)
       for (let q = 0, v = 0; q < n; q++) {
-        const z = b[c * n + q] | (b[(c + 3) * n + q] << 8);
-        v += z & 1 ? -((z + 1) >> 1) : z >> 1;
+        v += unzig(b[c * n + q] | (b[(c + 3) * n + q] << 8));
         pos[q * 3 + c] = d.lo[c] + ((d.hi[c] - d.lo[c]) * v) / 4095;
       }
     for (let q = 0, u = 0, w = 0; q < n; q++) {
@@ -148,11 +217,6 @@ function garment(name) {
       nor[q * 3] = x / l;
       nor[q * 3 + 1] = y / l;
       nor[q * 3 + 2] = z / l;
-    }
-    for (let q = 0, high = 0; q < m; q++) {
-      const v = high - (b[9 * n + q] | (b[9 * n + m + q] << 8));
-      idx[q] = v;
-      if (v === high) high++;
     }
     const zone = new Uint8Array(n),
       rough = new Uint8Array(n);

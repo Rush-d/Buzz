@@ -112,19 +112,9 @@ function crowd(seconds) {
   source.start();
   AudioSys.cheer = source;
 }
+// The presenter's recordings wait until the studio is up, so they do not slow it down.
 function studioBoot() {
-  if (Studio.ready) return;
-  Studio.ready = true;
-  Cast.preload();
-  try {
-    Studio.init();
-  } catch (e) {
-    console.warn('Lite stage', e.message);
-    document.body.classList.add('lite');
-    Studio.confetti = {};
-    Studio.podiums = [];
-    for (const fn of ['syncPodiums', 'setPodiumStatus', 'react', 'spawnPopup', 'setCam', 'loop']) Studio[fn] = () => {};
-  }
+  openStudio().finally(() => Cast.preload());
 }
 function mobileState() {
   const local = G.players.find(p => p.isLocal),

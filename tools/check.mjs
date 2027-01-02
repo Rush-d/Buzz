@@ -34,6 +34,24 @@ for (const [, file, stamp] of listed) {
   if (process.argv.includes('--fix')) html = html.replace(`${file}?v=${stamp}`, `${file}?v=${now}`);
   else bad(`${file} changed: run "node tools/check.mjs --fix"`);
 }
+// The wardrobe files share one stamp, and each must parse.
+const PARTS = 'assets/models/parts';
+const parts = walk(PARTS).sort(),
+  hash = createHash('sha256');
+for (const file of parts) {
+  hash.update(read(file));
+  try {
+    new vm.Script(read(file), { filename: file });
+  } catch (e) {
+    bad(`${file}: ${e.message}`);
+  }
+}
+const partStamp = html.match(/parts\/\*\.js\?v=(\w+)/)?.[1],
+  partNow = hash.digest('hex').slice(0, 8);
+if (partStamp !== partNow) {
+  if (process.argv.includes('--fix')) html = html.replace(`parts/*.js?v=${partStamp}`, `parts/*.js?v=${partNow}`);
+  else bad(`${PARTS} changed: run "node tools/check.mjs --fix"`);
+}
 if (html !== read('index.html')) fs.writeFileSync('index.html', html);
 for (const file of ['css', 'js', 'questions'].flatMap(walk))
   if (!files.includes(file)) bad(`${file} is not loaded by index.html`);

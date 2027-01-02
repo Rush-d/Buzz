@@ -108,3 +108,18 @@ body #view-game-hud.fuse10 > div:first-child > .glass-panel {
   height: 38px;
   line-height: 38px;
 }
+/* Portraits stand in front of a plain studio wall until the 3D is ready, or when a phone cannot show it. */
+body.lite .theatre:not(#none) {
+  background:
+    linear-gradient(#0a1a3c00 78%, #1a3a78 79%, #10254f),
+    repeating-linear-gradient(90deg, #0b2a5c 0 21%, #16224a 21% 24%, #c9dcff 24% 24.6%, #16224a 24.6% 27%), #0b2a5c;
+}
+body.lite .theatre :is(.vault, .fan),
+body.lite .theatre:after {
+  display: none;
+}
+body.lite #coverCast .castStill {
+  left: 44%;
+  top: 9%;
+  bottom: -6%;
+}
