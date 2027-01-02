@@ -11,7 +11,7 @@ Multiplayer quiz show in the browser. Plain files, no build step: `index.html` l
 | Scoring and how a round plays | `js/game/match.js`, `js/game/bonus-rounds.js` |
 | Rooms and phones connecting | `js/game/network.js` |
 | Studio, lights, cameras | `js/studio/` |
-| Presenter and contestants | `js/characters/`; shapes come from `assets/models/` |
+| Presenter and contestants | `js/characters/`; the 3D shapes: `tools/characters/` |
 | Screens | markup in `index.html`, looks in `css/` |
 
 ## Try it
@@ -23,6 +23,16 @@ Multiplayer quiz show in the browser. Plain files, no build step: `index.html` l
     node tools/check.mjs        # questions, missing files, syntax: instant
     node tools/smoke.mjs        # plays a whole match and a two-phone room: about 20 seconds, needs Playwright
     node tools/bundle.mjs       # the whole game as one file, dist/squizz.html, to send or open directly
+
+    node tools/preview.mjs out.png   # close-ups of the cast in studio light: 5 seconds, needs Playwright
+
+## Character shapes
+
+Shapes are written in Python (`model.py` body and presenter, `heads.py` faces, hair and hats, `wear.py` clothes) and
+baked by Blender, which installs as a Python package. `tools/characters/build.sh iris suit` rebuilds only those parts
+into `assets/models/`, in seconds, and `build.sh host` rebuilds the presenter. Setup is at the top of that script.
+Afterwards look at `tools/preview.mjs`. The pictures in `assets/portraits/` are renders of the same models, so renew
+them when a face changes.
 
 ## Good to know
 
