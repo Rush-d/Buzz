@@ -123,6 +123,8 @@ function buildSnapshot() {
             mask: getPhraseMask(),
             guessed: [...G.phraseGuessed],
             hint: G.phraseSet.hint,
+            // Lets a phone that takes over find the phrase without sending it in plain sight.
+            id: questionId({ q: G.phraseSet.phrase }),
           }
         : null,
     timer: G.timer,

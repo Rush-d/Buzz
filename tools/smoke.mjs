@@ -141,7 +141,7 @@ async function solo() {
   await page.click('#btn-quick-demo');
   await play([page], 'Solo with bots');
 }
-async function room() {
+async function phones() {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await context.addInitScript(fakePeer);
   // Each phone has its own player id, although the tabs share storage.
@@ -154,6 +154,10 @@ async function room() {
   });
   // This host's phone never gets the 3D files. The match must run the same.
   await context.route(/three\.min|models\/|characters\/(?!looks)|studio\/(?!loader)/, r => r.abort());
+  return context;
+}
+async function room() {
+  const context = await phones();
   const host = await open(context, 'host');
   await host.click('#btn-open-host');
   await host.clock.runFor(1000);
@@ -168,8 +172,51 @@ async function room() {
   await play([host, guest], `Room ${code} with two phones`);
   if ((await guest.evaluate(() => document.body.dataset.view)) === 'view-join') errors.push('guest never left the join screen');
 }
+// The host's phone disappears in the middle of a turn. Another phone must carry on with the same turn.
+async function takeover(mode) {
+  const context = await phones(),
+    label = `takeover in ${mode}`;
+  const host = await open(context, label);
+  await host.click('#btn-open-host');
+  await host.evaluate(m => (G.showMode = m), mode);
+  await host.clock.runFor(1000);
+  const code = (await host.textContent('#lobby-code')).trim();
+  const guests = [];
+  for (let i = 0; i < 2; i++) {
+    const guest = await open(context, label, '?room=' + code);
+    await guest.clock.runFor(300);
+    await guest.evaluate(() => document.getElementById('btn-join-go').click());
+    for (let k = 0; k < 4; k++) for (const p of [host, guest]) await p.clock.runFor(200);
+    guests.push(guest);
+  }
+  await host.evaluate(() => {
+    AudioSys.enabled = false;
+    startMatch();
+  });
+  await host.clock.runFor(900);
+  const look = () => ({ phase: G.phase, turn: G.totalQShown, question: G.curQ?.q, mask: G.phraseSet && getPhraseMask() });
+  if (mode === 'phrase') await host.evaluate(() => handlePhraseLetter(G.players[1].id, G.phraseSet.phrase[0]));
+  const before = await host.evaluate(look);
+  for (const p of guests) await p.clock.runFor(200);
+  await host.close();
+  const [boss, other] = guests;
+  for (let i = 0; i < 60 && (await boss.evaluate(() => G.role)) !== 'host'; i++)
+    for (const p of guests) await p.clock.runFor(500);
+  await boss.clock.runFor(900);
+  const after = await boss.evaluate(look);
+  const online = await boss.evaluate(() => G.players.map(p => p.connected).join());
+  if (online !== 'false,true,true') errors.push(`${label}: wrong phones online (${online})`);
+  // A bet is asked again with a new question, because the phones never knew the old one.
+  const wanted = { phrase: ['phase', 'turn', 'mask'], wager: ['phase', 'turn'] }[mode] ?? ['turn', 'question'];
+  if (!after.turn || wanted.some(k => before[k] !== after[k]))
+    errors.push(`${label}: turn was not resumed: ${JSON.stringify([before, after])}`);
+  for (let i = 0; i < 12; i++) for (const p of guests) await p.clock.runFor(500);
+  if (await other.evaluate(() => !document.getElementById('reconnect-overlay').classList.contains('hidden')))
+    errors.push(`${label}: the other phone is still reconnecting`);
+  await play(guests, `Takeover in ${mode}`);
+}
 try {
-  await Promise.all([solo(), room()]);
+  await Promise.all([solo(), room(), ...['speed', 'wager', 'phrase', 'bomb'].map(takeover)]);
 } finally {
   await browser.close();
   server.close();

@@ -135,7 +135,8 @@ function startRound() {
   }
 }
 
-function nextQuestion() {
+// again: plays the current turn once more after another phone took over, with its { question } or { phrase }.
+function nextQuestion(again) {
   if (G.role !== 'host') return;
   if (G.paused) {
     G.nextQTimeout = setTimeout(nextQuestion, 200);
@@ -147,7 +148,7 @@ function nextQuestion() {
   const rounds = getActiveRounds(),
     r = rounds[G.roundIdx];
   if (!r) return endMatch();
-  if (G.qInRound >= r.count) {
+  if (!again && G.qInRound >= r.count) {
     G.roundIdx++;
     return startRound();
   }
@@ -155,8 +156,10 @@ function nextQuestion() {
   G.openInputs = null;
   G.arcade = null;
   G.bombHolderId = Studio.bombHolderId = null;
-  G.qInRound++;
-  G.totalQShown++;
+  if (!again) {
+    G.qInRound++;
+    G.totalQShown++;
+  }
   G.locked = false;
   G.fastestId = null;
   G.localPickIdx = null;
@@ -190,8 +193,10 @@ function nextQuestion() {
   document.getElementById('hud-q-pill').textContent = `${G.totalQShown}/${rounds.reduce((s, x) => s + x.count, 0)}`;
 
   if (r.mode === 'phrase') {
-    G.phraseSet = pickSet('phrases', PHRASE_SETS, x => x.phrase);
-    G.phraseGuessed = new Set();
+    const same = again?.phrase && PHRASE_SETS.find(x => questionId({ q: x.phrase }) === again.phrase.id);
+    G.phraseSet = same || pickSet('phrases', PHRASE_SETS, x => x.phrase);
+    G.phraseGuessed = new Set(same ? again.phrase.guessed : []);
+    if (same) G.timer = Math.min(G.maxTime, Math.max(8, again.timer));
     G.phase = 'PHRASE_OPEN';
     G.readLocked = false;
     G.curQ = null;
@@ -200,7 +205,7 @@ function nextQuestion() {
     document.getElementById('hud-left-col').classList.add('hidden');
     setBanner(`Κατηγορία: ${G.phraseSet.hint}`);
     AudioSys.speak('Βρες τη φράση. ' + G.phraseSet.hint);
-    if (G.players.some(p => p.isLocal)) buildLetterGrid([], true);
+    if (G.players.some(p => p.isLocal)) buildLetterGrid([...G.phraseGuessed], true);
     Studio.setCam('question');
     renderRightRail();
     sendStateSync();
@@ -209,8 +214,9 @@ function nextQuestion() {
     return;
   }
 
-  G.curQ = r.mode === 'survey' ? pickSurvey() : pickQ(r.levels);
-  if (r.mode === 'wager') {
+  G.curQ = again?.question || (r.mode === 'survey' ? pickSurvey() : pickQ(r.levels));
+  // Bets already placed on a question stay when it is played again.
+  if (r.mode === 'wager' && !again?.question) {
     G.wagers.clear();
     G.readLocked = false;
     G.phase = 'WAGER';
@@ -269,6 +275,27 @@ function makeWait(pid, ms) {
   }, ms);
 }
 
+// Carries on from the last snapshot after this phone took over as host.
+function resumeMatch(snap) {
+  const { phase, question, phrase, timer } = snap;
+  if (phase === 'LOBBY') {
+    G.phase = 'LOBBY';
+    $('lobby-code').textContent = G.roomCode;
+    renderInviteQR();
+    showView('view-lobby');
+    return renderPlayers();
+  }
+  if (phase === 'PODIUM') return endMatch();
+  // Points for this turn were already given, or no question had been asked yet.
+  if (['REVEAL', 'INTERMISSION'].includes(phase) || (phase === 'READING' && !question)) return nextQuestion();
+  if (question && bonusModes.includes(snap.round.id)) {
+    // Guests never receive the right answer in these rounds before the result.
+    const source = QUESTIONS.find(item => item.q === question.q);
+    if (!source) return nextQuestion({});
+    question.c = question.a.indexOf(source.a[source.c]);
+  }
+  nextQuestion({ question, phrase, timer });
+}
 function handlePhraseLetter(pid, letter) {
   if (G.paused || !GREEK_LETTERS.includes(letter)) return;
   if (G.phase !== 'PHRASE_OPEN' || !G.phraseSet || G.waiting.has(pid) || G.phraseGuessed.has(letter)) return;
