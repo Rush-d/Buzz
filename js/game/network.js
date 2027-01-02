@@ -241,7 +241,12 @@ function promoteSelfToHost(snap) {
   G.roomMode = snap.mode || 'family';
   G.hostEpoch = (snap.hostEpoch || 0) + 1;
   G.seq = snap.seq || 0;
-  G.players = (snap.seats || []).map(s => ({ ...s, isLocal: s.id === G.myId, connected: true }));
+  G.players = (snap.seats || []).map(s => ({
+    ...s,
+    isLocal: s.id === G.myId,
+    // The old host is gone until it joins again. The others are on their way.
+    connected: s.id !== snap.hostId && s.connected,
+  }));
   G.roundIdx = snap.roundIdx || 0;
   G.qInRound = snap.qInRound || 0;
   G.totalQShown = snap.totalQShown || 0;
@@ -257,28 +262,7 @@ function promoteSelfToHost(snap) {
   showView('view-game-hud');
   initHostPeer(true);
   if (snap.arcade?.stage === 'result') return openChoice({ ...snap.arcade, initial: snap.seats.map(p => p.pick ?? -1) });
-  if (G.curQ && bonusModes.includes(snap.round.id)) {
-    // A new host cannot reconstruct private votes. Replay this question without awarding points twice.
-    const source = QUESTIONS.find(item => item.q === G.curQ.q);
-    if (source) G.curQ.c = G.curQ.a.indexOf(source.a[source.c]);
-    G.answers.clear();
-    G.arcade = null;
-    G.wrongIds.clear();
-    const r = getActiveRounds()[G.roundIdx];
-    G.maxTime = G.timer = G.roomMode === 'family' ? r.timeFam : r.timeVer;
-    $('fifth').classList.add('hidden');
-    return beginActiveQuestion(r, getActiveRounds());
-  }
-  if (G.curQ) {
-    document.getElementById('q-text').textContent = G.curQ.q;
-    document.querySelectorAll('#hud-left-col .ans-btn').forEach((btn, i) => {
-      btn.disabled = false;
-      btn.classList.remove('ans-correct', 'ans-wrong', 'ans-wrong-pick', 'ans-selected', 'ans-dimmed');
-      btn.querySelector('.ans-label').textContent = `${BUZZ_SHAPES[i]} ${G.curQ.a[i]}`;
-      btn.querySelector('.ans-state').textContent = '';
-    });
-    startTimer();
-  }
+  resumeMatch(snap);
 }
 
 function onGuestMsg(d) {

@@ -23,7 +23,7 @@ Multiplayer quiz show in the browser. Plain files, no build step: `index.html` l
 ## Check it
 
     node tools/check.mjs        # questions, missing files, syntax: instant
-    node tools/smoke.mjs        # plays a whole match and a two-phone room: about 20 seconds, needs Playwright
+    node tools/smoke.mjs        # plays a whole match, a two-phone room, and the host dropping out: about 20 seconds, needs Playwright
     node tools/bundle.mjs       # the whole game as one file, dist/squizz.html, to send or open directly
 
     node tools/preview.mjs out.png   # close-ups of the cast in studio light: 5 seconds, needs Playwright
