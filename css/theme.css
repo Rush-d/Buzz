@@ -1,0 +1,125 @@
+body #view-game-hud,
+body #view-controller {
+  --panel: radial-gradient(ellipse at 86% 0, #29458077, transparent 58%), linear-gradient(112deg, #192955, #091633 65%, #0a1630);
+  --edge7: 1px solid #6784af;
+  --stroke7: inset 0 1px #fff3, 0 6px 21px #0005;
+}
+body #stage,
+body #coverCast,
+body #victoryStage {
+  box-shadow:
+    0 0 0 1px #b19d75,
+    0 0 20px #185ade38,
+    inset 0 0 12px #fff3;
+  border-radius: 14px;
+}
+body #stage:before {
+  box-shadow:
+    inset 0 0 28px #02061e8a,
+    inset 0 2px #fff3;
+  border-radius: inherit;
+}
+body #q-cat {
+  color: #ffe1a0;
+  text-shadow: 0 0 9px #ffa83255;
+}
+body :is(#hud-left-col, #ctrl-ans-grid) button.ans-btn[data-idx]:not(.ans-correct, .ans-wrong, .ans-selected, .ans-wrong-pick) {
+  background: linear-gradient(113deg, color-mix(in srgb, var(--stripe) 24%, #142546), #112247 54%, #0c1734);
+  border-color: color-mix(in srgb, var(--stripe) 55%, #233759);
+  box-shadow:
+    inset 0 1px #ffffff38,
+    inset 0 -3px #01092080,
+    0 4px 11px #02072270;
+  border-radius: 12px;
+}
+body .ans-btn[data-key]:before {
+  box-shadow:
+    inset 0 1px 2px #fffa,
+    0 2px 6px #0007;
+  border-radius: 7px;
+}
+body #view-game-hud.fuse10 #stage {
+  border: 1px solid #ff9643;
+  box-shadow: 0 0 19px #ff3e1a77;
+}
+.fuse10 #hud-banner {
+  background:
+    repeating-linear-gradient(120deg, #ff6d240d 0 6px, transparent 6px 13px), linear-gradient(90deg, #49131c, #95260c, #49131c);
+  color: #fff3cc;
+  border-color: #ffc160;
+  letter-spacing: 0.04em;
+}
+.fuse10 #q-progress-fill,
+.fuse10 #ctrl-q-bar {
+  background: linear-gradient(90deg, #ec2311, #ffad20, #fff6ad);
+  box-shadow: 0 0 9px #ff6200;
+}
+.fuse10 #q-ring-circle {
+  stroke: #ff6d27 !important;
+}
+.fuse10 #q-timer-txt {
+  color: #ffdc95;
+}
+body .fuse10 #moment {
+  display: none;
+}
+body #view-controller.fuse10 #ctrl-seat-card,
+body #view-game-hud.fuse10 > div:first-child > .glass-panel {
+  background: radial-gradient(ellipse at 98% 20%, #b3372077, transparent 55%), linear-gradient(110deg, #301526, #1b0e1e);
+  border-color: #e06837;
+}
+#stage .boom10 {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(circle at center, #fffadd 3%, #ffb50c 21%, #ff4e0066 60%, transparent);
+  animation: flash10 0.52s ease-out both;
+}
+@keyframes flash10 {
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+.lite .fuse10 #stage:before,
+#view-controller.fuse10 #ctrl-avatar-badge:after {
+  content: attr(data-fuse);
+  position: absolute;
+  inset: auto 50% 7% auto;
+  transform: translateX(50%);
+  background: radial-gradient(circle at 30% 20%, #506481, #101527 49%, #01030d 77%, #ff7b00);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid #ff8c35;
+  box-shadow: 0 0 16px #fc4400;
+  color: #ffdead;
+  font: bold 25px/60px Arial;
+  text-align: center;
+  z-index: 7;
+}
+#view-controller.fuse10 #ctrl-avatar-badge {
+  position: relative;
+}
+#view-controller.fuse10 #ctrl-avatar-badge:after {
+  content: '💣';
+  width: 38px;
+  height: 38px;
+  line-height: 38px;
+}
+/* Portraits stand in front of a plain studio wall until the 3D is ready, or when a phone cannot show it. */
+body.lite .theatre:not(#none) {
+  background:
+    linear-gradient(#0a1a3c00 78%, #1a3a78 79%, #10254f),
+    repeating-linear-gradient(90deg, #0b2a5c 0 21%, #16224a 21% 24%, #c9dcff 24% 24.6%, #16224a 24.6% 27%), #0b2a5c;
+}
+body.lite .theatre :is(.vault, .fan),
+body.lite .theatre:after {
+  display: none;
+}
+body.lite #coverCast .castStill {
+  left: 44%;
+  top: 9%;
+  bottom: -6%;
+}
