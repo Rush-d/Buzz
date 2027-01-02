@@ -67,11 +67,12 @@ for (const file of walk('questions')) {
         return bad(`${at}: needs four answers`);
       if (new Set(q.a.map(a => a.trim())).size !== 4) bad(`${at}: two answers are the same`);
       if (![0, 1, 2, 3].includes(q.c)) bad(`${at}: c must be 0, 1, 2 or 3`);
-      if (q.level !== undefined && ![1, 2, 3].includes(q.level)) bad(`${at}: level must be 1, 2 or 3`);
+      if (![1, 2, 3].includes(q.level)) bad(`${at}: level must be 1, 2 or 3`);
       if (seen.has(tidy(q.q))) bad(`${at}: same question as ${seen.get(tidy(q.q))}`);
       seen.set(tidy(q.q), at);
     });
-    console.log(`${pool}: ${list.length} questions`);
+    const levels = [1, 2, 3].map(n => list.filter(q => q.level === n).length);
+    console.log(`${pool}: ${list.length} questions (${levels[0]} accessible, ${levels[1]} medium, ${levels[2]} hard)`);
   }
 }
 const sets = vm.runInContext('({SURVEY_SETS, PHRASE_SETS})', box);

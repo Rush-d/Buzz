@@ -186,7 +186,7 @@ const ROUNDS = [
   },
   {
     id: 9,
-    name: 'ΤΡΟΧΟΣ: Κυπριακή Φράση',
+    name: 'ΤΡΟΧΟΣ: Κρυμμένη Φράση',
     short: 'ΤΡΟΧΟΣ',
     mode: 'phrase',
     count: 1,
